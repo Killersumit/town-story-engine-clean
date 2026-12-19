@@ -6,7 +6,7 @@
 - Blender target: **4.5 LTS** (exact)
 - Target engine ID: **BLENDER_EEVEE_NEXT** (helper falls back to `BLENDER_EEVEE` on Blender 5.x)
 - Phase 1 commit: `94a9eeb` "Phase 1: clean bootstrap docs and indexes"
-- Current phase: **Phase 4c done — `tools/plan_story.py` split (thin facade + `plan_cues/verbs/interact/extras/shots/beat`, API and bake unchanged); next: split `camera/shots.py`, then bug fixes, then Kaggle**
+- Current phase: **Phase 4d done — `bounce/camera/shots.py` split (63-line facade + `shots_presets/math/frame/checks/builders/beats/transitions`, all <=400 lines; API + 37 behavior probes unchanged); next: bug-fix pass, then Kaggle**
 
 ## Planned phases
 
@@ -25,7 +25,10 @@
      4c `tools/plan_story.py` split done (thin facade 86 lines + `plan_cues/plan_verbs/plan_interact/
      plan_extras/plan_shots/plan_beat.py`, all <=400; API snapshot equal, demo SEGMENTS + baked beats
      identical, every verb probed before/after; call sites unchanged);
-     next: `camera/shots.py` split, then bug fixes, then Kaggle. (in progress)
+     4d `camera/shots.py` split done (thin facade 63 lines + `shots_presets/shots_math/shots_frame/
+     shots_checks/shots_builders/shots_beats/shots_transitions.py`, all <=400; API snapshot equal,
+     37 behavior probes identical, call sites unchanged);
+     next: bug-fix pass, then Kaggle. (done)
 5. Audio / pack: voice, mix, captions, packaging cleanup. (pending)
 6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending)
 
@@ -57,3 +60,8 @@ Do not touch `bounce/clips/`, `dist/`, `assets/cache/` without explicit request.
   `plan.json` "belly") now lives in `plan_extras`; nothing outside reads `plan_story.BELLY`.
   Submodules use dual `if __package__:` sibling imports (same pattern as `render/sets*.py`); no circular imports.
   `bounce/tools/` now has no file over 400 lines.
+- Phase 4d `bounce/camera/shots.py` split: `/tmp/shots_api_before.json` vs `/tmp/shots_api_after.json` equal
+  (31 public + 26 private names, signatures/docstrings, constants incl. full P tables, 37 behavior probes covering all
+  plan_shots/plan_story sizes/heights/moves, follow/backing/ots/whip/fly, punch/shout/kick/slap/jolt/counter/
+  crash/dutch/jerk/shake/handheld, on and check). `bounce/camera/` has no file over 400 lines. Dependency order
+  is acyclic: presets -> math -> frame -> checks -> builders -> beats/transitions -> facade; call sites unchanged.
