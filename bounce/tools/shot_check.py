@@ -4,7 +4,7 @@
     msgs = check(S)          # S = an anim.Scene built by story.build(i)
 
 Flags, per shot (sampled just after the cut and at its middle):
-  BACK    the subject's face is turned more than 80 deg from the lens (Roblox faces are decals: side/back = no face)
+  BACK    the subject's face is turned more than 70 deg from the lens (Roblox faces are decals: side/back = no face)
   BLOCK   another character or a box prop sits between the lens and the subject's head
   INSIDE  the camera is inside a character or a box prop
   EDGE    the subject's head is cut off or pushed to the frame edge

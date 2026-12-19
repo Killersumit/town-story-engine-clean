@@ -40,7 +40,8 @@ def spec_of(name):
     if not os.path.exists(p):
         have = sorted(f[:-5] for f in os.listdir(SPECS) if f.endswith(".json") and f != "picks.json")
         sys.exit("There is no character called %r. You have: %s" % (name, ", ".join(have)))
-    return json.load(open(p, encoding="utf8"))
+    with open(p, encoding="utf8") as f:
+        return json.load(f)
 
 
 def item(value):
@@ -110,7 +111,8 @@ def main():
 
     path = os.path.join(SPECS, name + ".json")
     old = open(path, encoding="utf8").read() if os.path.exists(path) else None
-    json.dump(spec, open(path, "w", encoding="utf8"), indent=2)
+    with open(path, "w", encoding="utf8") as f:
+        json.dump(spec, f, indent=2)
     try:
         build_avatar.build(path, out_root=BUILT)
     except fetch.NeedKey as e:
@@ -160,7 +162,8 @@ def build_avatar_copy(build_avatar, user, name):
         elif t in build_avatar.ACCESSORY_TYPES:
             spec["accessories"].append(x["id"])
     path = os.path.join(SPECS, name + ".json")
-    json.dump(spec, open(path, "w", encoding="utf8"), indent=2)
+    with open(path, "w", encoding="utf8") as f:
+        json.dump(spec, f, indent=2)
     try:
         build_avatar.build(path, out_root=BUILT)
     except fetch.NeedKey as e:

@@ -41,6 +41,7 @@ def write(path, a, sr):
 
 
 a = read(raw, SR)
+raw_dur = len(a) / SR
 a = N.tidy(a, SR, maxp)
 d0 = len(a) / SR
 speed = min(1.25, max(1.0, d0 / target))
@@ -54,9 +55,9 @@ dur = len(a) / SR
 toks = open(script, encoding="utf8").read().split()
 align = N.aligner()
 T = align(a, toks)
+miss = sum(1 for x in T if x is None)
 T = N.fill(T, toks, dur)
-json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
-          open(os.path.join(clip, "timings.json"), "w"), indent=0)
-miss = sum(1 for x in align(a, toks) if x is None)
+with open(os.path.join(clip, "timings.json"), "w") as f:
+    json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)), f, indent=0)
 print("raw %.1fs  tidy %.1fs  speed %.3f  final %.1fs  words %d  unaligned %d" % (
-    len(read(raw, SR)) / SR, d0, speed, dur, len(toks), miss))
+    raw_dur, d0, speed, dur, len(toks), miss))

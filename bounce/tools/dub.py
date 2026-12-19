@@ -36,7 +36,8 @@ import narrate as N  # noqa: E402
 dst = os.path.abspath(sys.argv[1])
 maxp = float(sys.argv[2]) if len(sys.argv) > 2 else 0.22
 cfg_path = glob.glob(os.path.join(dst, "beats_*.json"))[0]
-cfg = json.load(open(cfg_path, encoding="utf8"))
+with open(cfg_path, encoding="utf8") as f:
+    cfg = json.load(f)
 lang = cfg["lang"]
 src = os.path.join(B, "clips", cfg["source"])
 A = os.path.join(dst, "audio")
@@ -66,7 +67,8 @@ def norm(w):
 
 
 # ---------------------------------------------------------------- 1. voice: tidy pauses, keep the natural pace
-src_tm = json.load(open(os.path.join(src, "timings.json")))
+with open(os.path.join(src, "timings.json")) as f:
+    src_tm = json.load(f)
 raw = glob.glob(os.path.join(A, "vo_raw.*"))[0]
 a = N.tidy(read(raw, SR), SR, maxp)
 d0 = len(a) / SR
@@ -96,12 +98,14 @@ for i, j, n in sm.get_matching_blocks():
         T[i + k] = [heard[j + k][1], heard[j + k][2]]
 miss = sum(1 for x in T if x is None)
 T = N.fill(T, toks, dur)
-json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
-          open(os.path.join(dst, "captions.json"), "w", encoding="utf8"), ensure_ascii=False, indent=0)
+with open(os.path.join(dst, "captions.json"), "w", encoding="utf8") as f:
+    json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
+              f, ensure_ascii=False, indent=0)
 print("aligned %d/%d spoken words (%d filled by weight)" % (len(toks) - miss, len(toks), miss))
 
 # ---------------------------------------------------------------- 3. stretch the source staging onto the new beats
-plan = json.load(open(os.path.join(src, "plan.json"), encoding="utf8"))
+with open(os.path.join(src, "plan.json"), encoding="utf8") as f:
+    plan = json.load(f)
 beats = plan["beats"]
 assert len(beats) == len(cfg["beats"]), "need one translated line per source beat (%d)" % len(beats)
 sw, st = src_tm["words"], src_tm["times"]
@@ -124,8 +128,8 @@ for i, (w0, w1) in enumerate(src_idx):
     for j in range(w0, w1):
         words.append(sw[j])
         times.append([round(s0 + (st[j][0] - e0) * f, 3), round(s0 + (st[j][1] - e0) * f, 3)])
-json.dump(dict(words=words, times=times, duration=round(dur, 3)), open(os.path.join(dst, "timings.json"), "w"),
-          indent=0)
+with open(os.path.join(dst, "timings.json"), "w") as f:
+    json.dump(dict(words=words, times=times, duration=round(dur, 3)), f, indent=0)
 long = [(i, round(new_start[i + 1] - new_start[i], 2), round(src_start[i + 1] - src_start[i], 2))
         for i in range(len(beats)) if (new_start[i + 1] - new_start[i]) > 1.35 * (src_start[i + 1] - src_start[i])]
 for i, n, o in long:
@@ -135,7 +139,8 @@ for i, n, o in long:
 for b in beats:
     for sg in b.get("signs", []):
         sg["text"] = cfg["signs"].get(sg["text"], sg["text"])
-json.dump(plan, open(os.path.join(dst, "plan.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
+with open(os.path.join(dst, "plan.json"), "w", encoding="utf8") as f:
+    json.dump(plan, f, ensure_ascii=False, indent=1)
 shutil.copy(os.path.join(src, "story.py"), os.path.join(dst, "story.py"))
 music = os.path.join(src, "audio", "music.wav")
 mlen = wave.open(music).getnframes() / wave.open(music).getframerate()

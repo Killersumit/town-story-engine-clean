@@ -6,7 +6,7 @@
 - Blender target: **4.5 LTS** (exact)
 - Target engine ID: **BLENDER_EEVEE_NEXT** (helper falls back to `BLENDER_EEVEE` on Blender 5.x)
 - Phase 1 commit: `94a9eeb` "Phase 1: clean bootstrap docs and indexes"
-- Current phase: **Phase 4d done — `bounce/camera/shots.py` split (63-line facade + `shots_presets/math/frame/checks/builders/beats/transitions`, all <=400 lines; API + 37 behavior probes unchanged); next: bug-fix pass, then Kaggle**
+- Current phase: **Phase 5 bug-fix pass done (7 targeted audit fixes, no refactors); next: lean story pack + Kaggle notebook**
 
 ## Planned phases
 
@@ -29,7 +29,7 @@
      shots_checks/shots_builders/shots_beats/shots_transitions.py`, all <=400; API snapshot equal,
      37 behavior probes identical, call sites unchanged);
      next: bug-fix pass, then Kaggle. (done)
-5. Audio / pack: voice, mix, captions, packaging cleanup. (pending)
+5. Audio / pack: voice, mix, captions, packaging cleanup. (bug-fix pass done; lean story pack pending)
 6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending)
 
 ## Out of bounds
@@ -65,3 +65,10 @@ Do not touch `bounce/clips/`, `dist/`, `assets/cache/` without explicit request.
   plan_shots/plan_story sizes/heights/moves, follow/backing/ots/whip/fly, punch/shout/kick/slap/jolt/counter/
   crash/dutch/jerk/shake/handheld, on and check). `bounce/camera/` has no file over 400 lines. Dependency order
   is acyclic: presets -> math -> frame -> checks -> builders -> beats/transitions -> facade; call sites unchanged.
+- Phase 5 bug-fix pass: `vo_prep.py` single alignment + single raw decode; `MUSIC_DB` default 21 in `mix.py` and
+  `story_render.py`; 16 `json.load/dump(open(...))` patterns converted to `with open` in 5 files (`make_video.py`,
+  `build_avatar.py`, `new_character.py`, `bounce/tools/vo_prep.py`, `bounce/tools/dub.py`); `shot_check.py` BACK
+  docstring aligned to 70 deg code + `STORY_PIPELINE.md`; clip-name validator rejects path traversal in `clip_dir`;
+  `requirements.txt` pinned (optional kokoro-onnx/faster-whisper commented); `audio_tools/tts.py` and `voice.py`
+  marked legacy in headers and `audio_tools/index.md`. Verified with `py_compile` on all touched Python files and
+  `python3 make_video.py --help` exit 0.

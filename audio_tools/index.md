@@ -1,8 +1,8 @@
 # audio_tools — index
 
 - `make_voice.py` — voice entry point; picks provider from `settings.json`.
-- `tts.py` — TTS backends (edge free default, Kokoro offline, ElevenLabs with key).
-- `voice.py` — voice helpers: provider lookup, speed, output paths.
+- `tts.py` — (legacy, unused — do not use for new clips).
+- `voice.py` — (legacy, unused — do not use for new clips).
 - `narrate.py` — narration assembly from `script.txt`.
 - `mix.py` — music bed, SFX and narration mixdown.
 

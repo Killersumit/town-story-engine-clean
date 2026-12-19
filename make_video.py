@@ -44,6 +44,9 @@ FPS, SEGMENTS, frames_of, build = plan_story.load(os.path.dirname(os.path.abspat
 
 
 def clip_dir(name):
+    if (not name or name in (".", "..") or "/" in name or "\\" in name
+            or os.path.isabs(name) or os.path.splitdrive(name)[0]):
+        sys.exit("invalid clip name %r: use a plain folder name (letters, digits, - or _), no paths" % name)
     return os.path.join(CLIPS, name)
 
 
@@ -61,7 +64,8 @@ def cmd_new(a):
         # skeleton: one beat per sentence, to be staged (set, place, do) by the assistant
         sents = re.findall(r"[^.!?]+[.!?\"]*", text)
         beats = [dict(text=s.strip(), set="baseplate", place={}, do=[]) for s in sents if s.strip()]
-        json.dump(dict(cast={}, beats=beats), open(pp, "w", encoding="utf8"), indent=2)
+        with open(pp, "w", encoding="utf8") as f:
+            json.dump(dict(cast={}, beats=beats), f, indent=2)
     print("ready:", d)
     print("next: stage plan.json (sets, places, actions), then: python make_video.py voice", a.name,
           "   (or put your own recording at audio/vo_raw.mp3 first)")
@@ -90,7 +94,8 @@ def cmd_dub(a):
     cfg = glob.glob(os.path.join(d, "beats_*.json"))
     if not cfg:
         sys.exit("write " + os.path.join(d, "beats_es.json") + " first (see bounce/tools/dub.py)")
-    c = json.load(open(cfg[0], encoding="utf8"))
+    with open(cfg[0], encoding="utf8") as f:
+        c = json.load(f)
     open(os.path.join(d, "script.txt"), "w", encoding="utf8").write(" ".join(c["beats"]))
     os.makedirs(os.path.join(d, "audio"), exist_ok=True)
     if not glob.glob(os.path.join(d, "audio", "vo_raw.*")):
@@ -152,7 +157,9 @@ def cmd_check(a):
     if os.path.exists(pp):                  # the picture shows what the line says (user rule 2026-11-19)
         sys.path.insert(0, os.path.join(B, "tools"))
         import picture_check
-        for i, missing, waived, warn in picture_check.check_plan(json.load(open(pp, encoding="utf8"))):
+        with open(pp, encoding="utf8") as f:
+            plan = json.load(f)
+        for i, missing, waived, warn in picture_check.check_plan(plan):
             for word, need in missing:
                 bad += 1
                 print("beat %2d PICTURE: the line says %r but the beat stages none of: %s" % (i, word, need))
@@ -223,7 +230,8 @@ def cmd_cast():
     for n in names:
         spec = os.path.join(ROOT, "avatars_classic", n + ".json")
         if os.path.exists(spec):
-            roles[n] = json.load(open(spec, encoding="utf8")).get("role", "")
+            with open(spec, encoding="utf8") as f:
+                roles[n] = json.load(f).get("role", "")
     print("%d characters (picture of all of them: assets/cast_lineup.jpg; after adding characters: python tools/cast_picture.py):" % len(names))
     for n in names:
         print("  %-12s %s" % (n, roles.get(n, "")))

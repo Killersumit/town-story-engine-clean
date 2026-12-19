@@ -69,7 +69,8 @@ def save_image(data, path):
 
 
 def build(spec_path, out_root=None):
-    spec = json.load(open(spec_path))
+    with open(spec_path) as f:
+        spec = json.load(f)
     out = os.path.join(out_root or os.path.join(ROOT, "assets", "avatars"), spec["name"])
     os.makedirs(out, exist_ok=True)
     content = composite.roblox_content_dir()
@@ -191,7 +192,8 @@ def from_user(username, name=None):
         elif t not in (48, 50, 51, 52, 53, 54, 55, 56, 61, 78):      # animations and emotes are not relevant
             skipped.append(a["assetType"]["name"])
     path = os.path.join(ROOT, "avatars", spec["name"] + ".json")
-    json.dump(spec, open(path, "w"), indent=2)
+    with open(path, "w") as f:
+        json.dump(spec, f, indent=2)
     print("wrote %s (%d accessories; not used: %s)" % (path, len(spec["accessories"]), ", ".join(sorted(set(skipped))) or "nothing"))
     build(path)
 

@@ -1,3 +1,4 @@
+# LEGACY / UNUSED — do not use for new clips (incompatible timings.json schema; see audio_tools/index.md).
 # python3 tools/voice.py vo_raw.(wav|mp3) script.txt [target_wps=3.5]
 #   -> audio/vo.wav (48 kHz mono, pauses tightened, sped up to the reference pace) + timings.json ([[start,end],...] per caption word)
 # Word timing = forced alignment of the known script with pocketsphinx (pip install pocketsphinx; model is bundled, works offline).

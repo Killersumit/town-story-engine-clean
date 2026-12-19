@@ -1,3 +1,4 @@
+# LEGACY / UNUSED — do not use for new clips (kept as reference; see audio_tools/index.md).
 """Local, free narration with Kokoro.   python audio_tools/tts.py script.txt out.wav [voice=am_puck] [speed=1.1]"""
 import os
 import sys
