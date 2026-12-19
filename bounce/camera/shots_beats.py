@@ -249,3 +249,34 @@ def handheld(cam, t0, t1=1e9, roll=1.0, period=22, bob=0.011):
     rig(cam).off(o)
     return t1
 
+
+def subtle_handheld(cam, t0, t1=1e9, amp=0.004, roll=0.45, seed=11):
+    """Multi-frequency organic handheld micro-drift (smooth noise, low amplitude)."""
+    p1 = (seed * 1.7) % (2 * math.pi)
+    p2 = (seed * 2.9) % (2 * math.pi)
+
+    def o(tt):
+        if tt < t0 or tt > t1:
+            return {}
+        dt = tt - t0
+        sx = amp * (0.65 * math.sin(2.1 * dt + p1) + 0.35 * math.sin(4.9 * dt + p2))
+        sy = amp * (0.60 * math.cos(1.8 * dt + p2) + 0.40 * math.sin(4.1 * dt + p1))
+        rl = roll * (0.70 * math.sin(1.3 * dt + p1) + 0.30 * math.cos(3.2 * dt + p2))
+        return dict(sx=sx, sy=sy, roll=rl)
+    rig(cam).off(o)
+    return t1
+
+
+def impact_shake(cam, t, dur=0.28, amp=0.016, roll=1.1, freq=22.0):
+    """Short damped impact shake (door click, thud, sudden shock) via lens shift + roll."""
+    def o(tt):
+        u = tt - t
+        if u < 0 or u > dur:
+            return {}
+        k = (1.0 - u / dur) ** 3
+        return dict(sx=amp * k * math.sin(u * freq * 6.283 + 0.7),
+                    sy=amp * 0.7 * k * math.cos(u * freq * 5.3 + 1.4),
+                    roll=roll * k * math.sin(u * freq * 4.1 + 0.3))
+    rig(cam).off(o)
+    return t + dur
+

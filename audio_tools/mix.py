@@ -27,6 +27,10 @@ SFX = {
     'rise': lambda: np.sin(2 * np.pi * np.cumsum(300 + 900 * (t_(0.5) / 0.5) ** 2) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,   # floating up, growing
     'fall': lambda: np.sin(2 * np.pi * np.cumsum(1100 - 800 * (t_(0.5) / 0.5)) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,
     'tick': lambda: tone(2400, 0.04, 0.001, (1,)) * 0.5,
+    'wind': lambda: smooth(noise(1.8), 180) * np.sin(np.pi * t_(1.8) / 1.8) ** 1.4 * 2.8,
+    'chair_scrape': lambda: (smooth(noise(0.42), 26) * 0.7 + tone(145, 0.42, 0.02, (1, 0.4)) * 0.15) * env(0.42, 0.03),
+    'footsteps_wet': lambda: (smooth(noise(0.14), 14) * env(0.14, 0.004) * 1.1
+                              + tone(110, 0.14, 0.003, (1, 0.2)) * env(0.14, 0.003) * 0.45),
 }
 def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. Deliberately simple and quiet.
     out = np.zeros(int(d * SR) + SR); beat = 60 / 112; chords = [[261.6, 329.6, 392.0], [196.0, 246.9, 293.7], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6]]
@@ -41,12 +45,26 @@ def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. 
         for k in (0, 0.5): put(smooth(noise(0.05), 3) * env(0.05, 0.002), (b + k) * beat, 0.05)
         b += 1
     return out[:int(d * SR)]
-vo = load('audio/vo.wav'); n = int(float(sys.argv[1]) * SR) if len(sys.argv) > 1 else len(vo) + int(0.35 * SR); pad = lambda x: np.pad(x, (0, max(0, n - len(x))))[:n]; vo = pad(vo)
+vo_raw = load('audio/vo.wav')
+tail_s = max(0.0, float(os.environ.get("TSE_AUDIO_TAIL", "1.35")))
+n = int(float(sys.argv[1]) * SR) if len(sys.argv) > 1 else len(vo_raw) + int(tail_s * SR)
+pad = lambda x: np.pad(x, (0, max(0, n - len(x))))[:n]
+vo = pad(vo_raw)
+# gentle subtle reverb tail after final voice line so the ending rings out naturally
+if len(vo_raw) < n and len(vo_raw) > int(0.4 * SR):
+    tail_src = vo_raw[-int(0.4 * SR):] * np.linspace(0.25, 1.0, int(0.4 * SR))
+    for d_s, g in ((0.14, 0.18), (0.31, 0.11), (0.52, 0.06)):
+        pos = len(vo_raw) - int(0.12 * SR) + int(d_s * SR)
+        if 0 <= pos < n:
+            m = min(len(tail_src), n - pos)
+            vo[pos:pos + m] += smooth(tail_src[:m], 18) * g
 mfile = next((f for f in sorted(glob.glob('audio/music.*'))), None)
 music = pad(np.tile(load(mfile), 1 + n // max(1, len(load(mfile))))) if mfile else bed(n / SR)
 # ---- sound effects: assets/sfx samples first (name_0..k.wav random variant, or name.wav), synth SFX as fallback
 LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "sfx")
-ALIAS = {"thud": "hit_soft", "pop": "ui_pop", "tick": "ui_toggle", "whoosh": "whoosh"}
+ALIAS = {"thud": "hit_soft", "pop": "ui_pop", "tick": "ui_toggle", "whoosh": "whoosh",
+         "ceramic_clink": "plate", "clink": "plate", "door_click": "door_open",
+         "footsteps": "step_wood"}
 _lib = {}
 def sample(name, t):
     name = ALIAS.get(name, name)
@@ -92,7 +110,7 @@ for t0, t1, name, db in (json.load(open('amb.json')) if os.path.exists('amb.json
 # duck the music under the voice; level relative to the voice (MUSIC_DB under, default 21)
 e = smooth(np.abs(vo), int(0.12 * SR)); duck = 1 - 0.45 * np.clip(e / (e.max() * 0.25 + 1e-9), 0, 1)
 music *= 10 ** ((vr - float(os.environ.get("MUSIC_DB", 21)) - rms(music)) / 20); music *= duck
-mix = vo + music + sfx + amb; fade = int(0.05 * SR); mix[-fade:] *= np.linspace(1, 0, fade)
+mix = vo + music + sfx + amb; fade = min(int(0.35 * SR), max(1, len(mix) // 4)); mix[-fade:] *= np.linspace(1, 0, fade)
 save('audio/mix.wav', mix * 0.8)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'audio/mix.wav', '-af', 'acompressor=threshold=-18dB:ratio=3:attack=5:release=80,loudnorm=I=-14:TP=-1:LRA=5', '-ar', '48000', '-ac', '2', 'audio/final_audio.wav'], check=True)
 print(json.dumps({'seconds': round(n / SR, 2), 'voice_rms_db': round(float(vr), 1), 'bed_rms_db': round(float(rms(music)), 1), 'sfx_events': int(len(json.load(open('sfx.json')))) if os.path.exists('sfx.json') else 0, 'sfx_rms_db': round(float(rms(sfx[np.abs(sfx) > 1e-4])) if np.abs(sfx).max() > 0 else -99, 1), 'amb_rms_db': round(float(rms(amb)), 1), 'music': mfile or 'synth bed'}))

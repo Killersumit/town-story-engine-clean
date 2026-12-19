@@ -55,19 +55,66 @@ def _has_rim(lights, target=(0.0, 0.0, 2.5)):
             continue
     return False
 
+AMBIENT_FLOOR_HEX = "#101622"   # cool slate floor so dark/interior/dusk never collapse to pitch-black void
+
+
+def _srgb_to_linear(hex_str):
+    vals = []
+    for c in _hex3(hex_str):
+        vals.append(((c + 0.055) / 1.055) ** 2.4 if c > 0.04045 else c / 12.92)
+    return vals
+
+
+def _lift_ambient_floor(scene, look):
+    """Ensure night/interior/dusk world ambient lighting stays above a cool slate floor (#101622)."""
+    if look not in ("night", "hall_night", "dusk", "interior", "room"):
+        return
+    try:
+        w = scene.world
+        nt = getattr(w, "node_tree", None) if getattr(w, "use_nodes", False) else None
+        if not nt:
+            return
+        floor_lin = _srgb_to_linear(AMBIENT_FLOOR_HEX)
+        min_strength = 0.55 if look in ("night", "hall_night") else 0.62
+        for n in nt.nodes:
+            if n.type != "BACKGROUND":
+                continue
+            col_in = n.inputs.get("Color")
+            str_in = n.inputs.get("Strength")
+            if col_in is not None and not col_in.is_linked:
+                cur = list(col_in.default_value)
+                col_in.default_value = (max(cur[0], floor_lin[0]), max(cur[1], floor_lin[1]),
+                                        max(cur[2], floor_lin[2]), cur[3] if len(cur) > 3 else 1.0)
+            if str_in is not None and not str_in.is_linked and float(str_in.default_value) < min_strength:
+                str_in.default_value = min_strength
+    except Exception:
+        pass
+
+
 def enhance_look_lighting(scene, look_name):
-    """Add a soft cool fill when <2 lights exist and a rim/back light when none is behind subjects."""
+    """Lift ambient floor for dark/interior/dusk looks and ensure warm key + cool fill + rim/back light."""
     created = []; look = str(look_name or "day").lower()
     try: scene["tse_look"] = look
     except Exception: pass
-    lights = _lights(scene); night = look in ("night", "hall_night")
-    if len(lights) < 2 and not any(_flag(o, "tse_fill") for o in lights):
-        f = _add_area(scene, "tse_fill", (4.0, 8.0, 7.0), (0.0, 0.0, 2.2), 50.0 if night else 85.0,
-                      "#cfe0ff", 5.0, shadow=False)
+    _lift_ambient_floor(scene, look)
+    lights = _lights(scene)
+    dark = look in ("night", "hall_night", "dusk")
+    interior = look in ("interior", "room", "hall", "hall_night")
+    if (dark or interior) and not any(_flag(o, "tse_key") for o in lights):
+        has_warm = any(float(getattr(getattr(o, "data", None), "energy", 0.0)) > 80.0 for o in lights
+                       if getattr(getattr(o, "data", None), "type", "") in ("AREA", "SPOT", "POINT"))
+        if not has_warm:
+            k = _add_area(scene, "tse_key", (-5.5, 7.5, 7.5), (0.0, 0.0, 2.4),
+                          155.0 if dark else 140.0, "#ffd29d", 4.5, shadow=True)
+            if k is not None: k["tse_key"] = True; created.append(k)
+    if (len(lights) < 2 or dark) and not any(_flag(o, "tse_fill") for o in lights):
+        f = _add_area(scene, "tse_fill", (5.0, 8.0, 7.0), (0.0, 0.0, 2.2), 75.0 if dark else 85.0,
+                      "#9ebcff" if dark else "#cfe0ff", 5.5, shadow=False)
         if f is not None: f["tse_fill"] = True; created.append(f)
     if not _has_rim(lights) and not any(_flag(o, "tse_rim") for o in lights):
-        r = _add_area(scene, "tse_rim", (-4.0, -8.0, 6.5), (0.0, 0.0, 2.8), 180.0 if night else 260.0,
-                      "#bcd6ff" if night or look == "dusk" else "#fff0d0", 4.0, shadow=False)
+        r = _add_area(scene, "tse_rim", (-4.0, -8.0, 6.5), (0.0, 0.0, 2.8), 240.0 if dark else 260.0,
+                      "#bcd6ff" if look in ("night", "hall_night") else ("#ffcca0" if look == "dusk" else "#fff0d0"),
+                      4.0, shadow=False)
         if r is not None: r["tse_rim"] = True; created.append(r)
     return created
 

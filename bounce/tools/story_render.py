@@ -103,30 +103,47 @@ sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
 
-# ------------------------------------------------------------------ 3. word captions (one word at a time, lowercase)
+# ------------------------------------------------------------------ 3. lower-third grouped captions (2-4 words)
 tm = json.load(open(os.path.join(clip, "timings.json")))
 words, times = tm["words"], tm["times"]
 cp = os.path.join(clip, "captions.json")       # a dub (tools/dub.py): staging keeps the source words, captions
 if os.path.exists(cp):                         # show the spoken language
     c = json.load(open(cp, encoding="utf8"))
     words, times = c["words"], c["times"]
-caps = []
-for k, w in enumerate(words):
-    t0 = times[k][0]
-    t1 = times[k + 1][0] if k + 1 < len(words) else tm["duration"]
-    text = w.strip('".,!?;:¿¡').lower()
-    if text:
-        caps.append([t0, t1, text, "word"])
+cap_style = os.environ.get("TSE_CAPTION_STYLE", "pill").strip().lower()
+if cap_style == "word":
+    caps = []
+    for k, w in enumerate(words):
+        t0 = times[k][0]
+        t1 = times[k + 1][0] if k + 1 < len(words) else tm["duration"]
+        text = w.strip('".,!?;:¿¡').lower()
+        if text:
+            caps.append([t0, t1, text, "word"])
+else:
+    caps = post.group_captions(words, times, tm["duration"], min_words=2, max_words=4, style="pill")
 data = dict(fps=FPS, captions=caps, effects=[])
 post.captions(fdir, data)
 
-# ------------------------------------------------------------------ 4. audio + encode
-subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
+# ------------------------------------------------------------------ 4. audio tail safety + encode
+tail = float(os.environ.get("TSE_AUDIO_TAIL", "1.35"))
+tail = max(0.0, tail)
+total_dur = tm["duration"] + tail
+# hold final frame through the audio tail so the last word/reverb never cuts off
+if tail > 0:
+    existing = render_compat.frame_files(fdir)
+    if existing:
+        last_path = existing[-1]
+        last_num = int(os.path.splitext(os.path.basename(last_path))[0])
+        last_ext = os.path.splitext(last_path)[1]
+        pad_n = max(1, int(round(tail * FPS)))
+        for k in range(1, pad_n + 1):
+            shutil.copyfile(last_path, os.path.join(fdir, "%04d%s" % (last_num + k, last_ext)))
+subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % total_dur], cwd=clip,
                check=True, env=dict(os.environ, MUSIC_DB=args.music_db))
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
 silent = os.path.join(clip, "silent.mp4")
 post.encode(fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", "%.3f" % total_dur, out], check=True)
 print("done ->", out)

@@ -1,0 +1,234 @@
+{
+  "cast": {
+    "kid": "red",
+    "mom": "mom",
+    "sis": "lily",
+    "bro": "jax"
+  },
+  "beats": [
+    {
+      "text": "In this town, every family leaves the porch light on for the late walker. I thought it was for my older brother—who vanished last winter.",
+      "set": "maze_gate",
+      "look": "dusk",
+      "life": [0, 0],
+      "place": {
+        "kid": [0.0, 2.0, 0]
+      },
+      "props": [
+        {
+          "prop": "lamp",
+          "name": "porch light",
+          "pos": [3.8, -1.8, 0.0],
+          "yaw": 0,
+          "scale": 1.15
+        }
+      ],
+      "do": [
+        {"who": "kid", "do": "face", "face": "worried", "at": "w0"},
+        {"who": "kid", "do": "walk", "to": [0.0, 7.2], "at": "w0"},
+        {"who": "kid", "do": "look", "turn": -18, "nod": 4, "at": "w13"},
+        {"who": "kid", "do": "face", "face": "sad", "at": "w19"}
+      ],
+      "sfx": [
+        ["wind", "w0", 0.55],
+        ["footsteps", "w2", 0.45]
+      ],
+      "shots": [
+        {"at": "w0", "on": "kid", "size": "wide", "height": "chest", "az": 18, "move": "push", "amount": 0.25, "ease": "cubic_inout", "handheld": true, "follow": true},
+        {"at": "w6", "on": "prop:porch light", "size": "medium", "height": "chest", "az": -14, "move": "push", "amount": 0.2, "ease": "cubic_inout", "handheld": true},
+        {"at": "w11", "on": "kid", "size": "medium", "height": "chest", "az": -18, "move": "push", "amount": 0.22, "ease": "cubic_inout", "handheld": true},
+        {"at": "w16", "on": "kid", "size": "close", "height": "chest", "az": 12, "move": "push", "amount": 0.18, "ease": "cubic_inout", "handheld": true},
+        {"at": "w21", "on": "kid", "size": "medium", "height": "high", "az": -14, "move": "push", "amount": 0.2, "ease": "cubic_inout", "handheld": true}
+      ]
+    },
+    {
+      "text": "Tonight, Mom set his plate anyway.",
+      "set": "dining_room",
+      "look": "room",
+      "life": [0, 0],
+      "place": {
+        "mom": [0.0, -0.5, 0]
+      },
+      "props": [
+        {
+          "prop": "plate_stack",
+          "name": "plate",
+          "on": "dining_table",
+          "x": 0.0,
+          "y": -4.6,
+          "scale": 1.1
+        }
+      ],
+      "do": [
+        {"who": "mom", "do": "face", "face": "sad", "at": "w0"},
+        {"who": "mom", "do": "pose", "pose": "hold_forward", "at": "w2", "hold": 1.5}
+      ],
+      "sfx": [
+        ["ceramic_clink", "w3", 0.7],
+        ["cloth", "w1", 0.35]
+      ],
+      "shots": [
+        {"at": "w0", "on": "mom", "size": "medium", "height": "chest", "az": -16, "move": "push", "amount": 0.2, "ease": "cubic_inout", "handheld": true},
+        {"at": "w3", "on": "prop:plate", "size": "close", "height": "high", "az": 0, "move": "push", "amount": 0.22, "ease": "cubic_inout", "handheld": true}
+      ]
+    },
+    {
+      "text": "My little sister slid her chair back... for someone who wasn't there.",
+      "set": "dining_room",
+      "look": "room",
+      "life": [0, 0],
+      "place": {
+        "sis": [-4.0, -10.0, 0]
+      },
+      "props": [
+        {
+          "prop": "plate_stack",
+          "name": "plate",
+          "on": "dining_table",
+          "x": 0.5,
+          "y": -5.8,
+          "scale": 1.15
+        }
+      ],
+      "do": [
+        {"who": "sis", "do": "sit", "on": "chair2", "at": "w0", "until": "w4", "face": "nervous"},
+        {"who": "sis", "do": "face", "face": "worried", "at": "w3"},
+        {"who": "sis", "do": "stand", "at": "w4", "face": "nervous"},
+        {"who": "sis", "do": "look", "turn": 22, "nod": 6, "at": "w7"}
+      ],
+      "sfx": [
+        ["chair_scrape", "w3", 0.72],
+        ["ceramic_clink", "w8", 0.4]
+      ],
+      "shots": [
+        {"at": "w0", "on": "prop:plate", "size": "close", "height": "high", "az": 0, "world_az": true, "move": "push", "amount": 0.22, "ease": "cubic_inout", "handheld": true},
+        {"at": "w3", "on": "sis", "size": "medium", "height": "chest", "az": -24, "move": "push", "amount": 0.18, "ease": "cubic_inout", "handheld": true},
+        {"at": "w7", "on": "sis", "size": "close", "height": "chest", "az": -14, "move": "push", "amount": 0.22, "ease": "cubic_inout", "handheld": true}
+      ]
+    },
+    {
+      "text": "I followed wet footprints from the porch to the attic trunk.",
+      "set": "maze_exit",
+      "look": "dusk",
+      "life": [0, 0],
+      "place": {
+        "kid": [0.0, -2.5, 0]
+      },
+      "props": [
+        {
+          "prop": "puddle",
+          "name": "wet footprints",
+          "pos": [0.0, 2.5, 0.02],
+          "scale": 1.0
+        },
+        {
+          "prop": "door_leaf",
+          "name": "attic door",
+          "pos": [-1.8, -7.8, 0.0],
+          "yaw": 12
+        }
+      ],
+      "do": [
+        {"who": "kid", "do": "face", "face": "sus", "at": "w0"},
+        {"who": "kid", "do": "walk", "to": [0.0, 7.5], "at": "w0"}
+      ],
+      "sfx": [
+        ["footsteps_wet", "w2", 0.65],
+        ["footsteps", "w6", 0.5]
+      ],
+      "shots": [
+        {"at": "w0", "on": "kid", "size": "medium", "height": "ground", "az": 18, "world_az": true, "move": "push", "amount": 0.22, "ease": "cubic_inout", "handheld": true, "follow": true},
+        {"at": "w5", "on": "kid", "size": "wide", "height": "chest", "az": -22, "world_az": true, "move": "push", "amount": 0.2, "ease": "cubic_inout", "handheld": true, "follow": true}
+      ]
+    },
+    {
+      "text": "Inside were photos of every missing kid in town—and one of me. Dated tomorrow.",
+      "set": "map_room",
+      "look": "hall_night",
+      "life": [0, 0],
+      "place": {
+        "kid": [-5.6, -2.4, 24]
+      },
+      "props": [
+        {
+          "prop": "map_pile",
+          "name": "photos",
+          "on": "desk",
+          "x": 0.2,
+          "y": -2.8,
+          "scale": 1.2
+        },
+        {
+          "prop": "shelf_photo",
+          "name": "photo frame",
+          "on": "desk",
+          "x": 2.6,
+          "y": -2.8,
+          "yaw": 0,
+          "scale": 1.15
+        }
+      ],
+      "signs": [
+        {"text": "TOMORROW", "pos": [0.8, -2.8, 5.4], "show": "w13", "color": "#facc15", "size": 0.85, "sfx": "tick"}
+      ],
+      "do": [
+        {"who": "kid", "do": "hold", "item": "map_paper", "at": "w0"},
+        {"who": "kid", "do": "face", "face": "worried", "at": "w0"},
+        {"who": "kid", "do": "shock", "at": "w12"}
+      ],
+      "sfx": [
+        ["cloth", "w2", 0.55],
+        ["wood_knock", "w12", 0.65]
+      ],
+      "shots": [
+        {"at": "w0", "on": ["prop:photos", "prop:photo frame"], "size": "medium", "height": "high", "az": 0, "world_az": true, "move": "push", "amount": 0.24, "ease": "cubic_inout", "handheld": true},
+        {"at": "w6", "on": "kid", "size": "medium", "height": "chest", "az": -16, "move": "push", "amount": 0.2, "ease": "cubic_inout", "handheld": true},
+        {"at": "w12", "on": "kid", "size": "close", "height": "chest", "az": -10, "move": "push", "amount": 0.25, "ease": "cubic_inout", "handheld": true, "punch": "w13"}
+      ]
+    },
+    {
+      "text": "Then the front door clicked open. My brother whispered: 'Don't let Mom see you. You're the replacement.'",
+      "set": "maze_gate",
+      "look": "dusk",
+      "life": [0, 0],
+      "place": {
+        "kid": [-2.6, 2.2, 18],
+        "bro": [2.4, 1.8, -22]
+      },
+      "props": [
+        {
+          "prop": "door_leaf",
+          "name": "door",
+          "pos": [4.6, -2.8, 0.0],
+          "yaw": 0,
+          "scale": 1.1,
+          "path": [
+            ["w0", 4.6, -2.8, 0],
+            ["w4", 4.6, -2.8, 72]
+          ]
+        },
+        {
+          "prop": "lamp",
+          "name": "porch light",
+          "pos": [-5.2, -1.5, 0.0],
+          "scale": 1.1
+        }
+      ],
+      "do": [
+        {"who": "kid", "do": "face", "face": "shock", "at": "w4"},
+        {"who": "bro", "do": "face", "face": "whisper", "at": "w6"},
+        {"who": "bro", "do": "look", "turn": -12, "nod": 5, "at": "w8"},
+        {"who": "kid", "do": "face", "face": "terror", "at": "w13"}
+      ],
+      "sfx": [
+        ["door_click", "w4", 0.85],
+        ["wind", "w8", 0.45]
+      ],
+      "shots": [
+        {"at": "w0", "on": "prop:door", "size": "medium", "height": "chest", "az": -12, "world_az": true, "move": "push", "amount": 0.2, "ease": "cubic_inout", "handheld": true, "impact": "w4"},
+        {"at": "w6", "on": "bro", "size": "close", "height": "chest", "az": -14, "move": "push", "amount": 0.22, "ease": "cubic_inout", "handheld": true},
+        {"at": "w12", "on": "kid", "size": "close", "height": "chest", "az": 10, "move": "push", "amount": 0.2, "ease": "cubic_inout", "handheld": true}
+      ]
+    }
+  ]
+}

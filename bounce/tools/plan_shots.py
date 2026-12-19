@@ -45,11 +45,17 @@ def add_shots(S, b, actors, at, dur, i, falls, walkers, reactions):
             others = [x for x in actors.values() if x not in subj_list]
             c = None
             base_az = sh.get("az", 0)
+            extra_kw = {}
+            for key in ("ease", "handheld", "fov", "drift", "dolly", "side", "roll"):
+                if key in sh:
+                    extra_kw[key] = sh[key]
+            if "impact" in sh:
+                extra_kw["impact"] = at(sh["impact"])
             for daz in (0, 45, -45, 90, -90, 135, -135):      # auto-rotate until no cast member blocks the lens
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
                            az=base_az + daz, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
                            follow=sh.get("follow", False), pose_t=at(sh["pose_at"]) if "pose_at" in sh else None,
-                           world_az=sh.get("world_az", False))
+                           world_az=sh.get("world_az", False), **extra_kw)
                 if not others or not _blocked(S, t, others):
                     break
                 S.cuts.pop()
@@ -57,7 +63,7 @@ def add_shots(S, b, actors, at, dur, i, falls, walkers, reactions):
             if c is None:
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
                            az=base_az, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
-                           follow=sh.get("follow", False), world_az=sh.get("world_az", False))
+                           follow=sh.get("follow", False), world_az=sh.get("world_az", False), **extra_kw)
             if "kick" in sh:
                 C.kick(c, at(sh["kick"]))
             if "punch" in sh:

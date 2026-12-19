@@ -48,7 +48,53 @@ STYLES = {
 WORD_FONTS = [(os.path.join(ROOT, "assets", "fonts", "Fredoka-var.ttf"), (700, 100))] + TITLE_FONTS
 STYLES["word"] = dict(fonts=WORD_FONTS, cap=34.0 / 540, base=0.61, pitch=56 / 960, stroke=5.0 / 540, track=0.0,
                       wrap=0.9, color=(255, 255, 255), pop=True)
+STYLES["pill"] = dict(fonts=WORD_FONTS, cap=25.0 / 720, base=0.84, pitch=44 / 720, stroke=2.5 / 720, track=0.0,
+                      wrap=0.84, color=(255, 255, 255), pop=True, pill=True)
 _font_cache = {}
+
+
+def group_captions(words, times, duration, min_words=2, max_words=4, style="pill", pause_split=0.28):
+    """Group spoken words into readable 2-4 word lower-third caption chunks (never single center words)."""
+    items = []
+    for k, raw in enumerate(words):
+        txt = raw.strip('".,!?;:¿¡—').strip()
+        if not txt:
+            continue
+        t0 = times[k][0]
+        t1 = times[k][1]
+        punct_end = any(raw.rstrip('"\'').endswith(ch) for ch in ".!?;:,—")
+        gap = (times[k + 1][0] - t1) if k + 1 < len(times) else 1.0
+        items.append((txt, t0, t1, punct_end or gap >= pause_split))
+    groups = []
+    cur = []
+    for idx, it in enumerate(items):
+        cur.append(it)
+        if len(cur) >= max_words or (it[3] and len(cur) >= min_words):
+            groups.append(cur)
+            cur = []
+    if cur:
+        if groups and len(cur) == 1 and len(groups[-1]) < max_words:
+            groups[-1].extend(cur)
+        else:
+            groups.append(cur)
+    caps = []
+    for g_i, g in enumerate(groups):
+        t0 = g[0][1]
+        t1 = groups[g_i + 1][0][1] if g_i + 1 < len(groups) else duration
+        caps.append([t0, max(t0 + 0.12, t1), " ".join(x[0] for x in g), style])
+    return caps
+
+
+def _aspect_base(W, H, st):
+    """Lower-third safe baseline that adapts to 1:1, 9:16, and 16:9 so captions never cover faces."""
+    if not st.get("pill"):
+        return st["base"] * H
+    ratio = W / max(1.0, float(H))
+    if ratio < 0.85:          # portrait (e.g. 9:16): clear faces + bottom platform UI
+        return 0.80 * H
+    if ratio <= 1.15:         # square (e.g. 720x720 / 1080x1080)
+        return 0.85 * H
+    return 0.87 * H           # landscape
 
 
 def _setvar(f, var):
@@ -108,12 +154,15 @@ def _layout(img, text, style, baseline_px=None, scale=1.0):
     """-> list of (line, x, baseline_y, font, track_px, stroke) and the last baseline."""
     W, H = img.size
     st = STYLES[style]
-    cap = st["cap"] * W * scale
+    ref = min(W, H) if st.get("pill") else W
+    cap = st["cap"] * ref * scale
     font = _font(style, round(cap * 4) / 4)
     track = st["track"] * font.size
-    sw = max(1, int(round(st["stroke"] * W * scale)))
+    sw = max(1, int(round(st["stroke"] * ref * scale)))
     lines = _wrap(font, text, track, st["wrap"] * W)
-    y = baseline_px if baseline_px is not None else st["base"] * H
+    y = baseline_px if baseline_px is not None else _aspect_base(W, H, st)
+    if st.get("pill") and len(lines) > 1:
+        y -= (len(lines) - 1) * st["pitch"] * H * 0.85
     out = []
     for i, ln in enumerate(lines):
         w = _advances(font, ln, track)[1]
@@ -121,8 +170,26 @@ def _layout(img, text, style, baseline_px=None, scale=1.0):
     return out, out[-1][2] if out else y
 
 
-def _render(img, items, color, shadow=True):
+def _render(img, items, color, shadow=True, pill=False):
     W, H = img.size
+    if pill and items:
+        ov = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov)
+        pad_x = max(10, int(round(min(W, H) * 0.028)))
+        pad_y = max(6, int(round(min(W, H) * 0.016)))
+        boxes = []
+        for ln, x, y, font, track, sw in items:
+            _, w = _advances(font, ln, track)
+            bb = font.getbbox(ln or "H", anchor="ls")
+            boxes.append((x + bb[0], y + bb[1], x + w, y + bb[3]))
+        x0 = max(6, min(b[0] for b in boxes) - pad_x)
+        y0 = max(6, min(b[1] for b in boxes) - pad_y)
+        x1 = min(W - 6, max(b[2] for b in boxes) + pad_x)
+        y1 = min(H - 6, max(b[3] for b in boxes) + pad_y)
+        rad = max(8, int(round((y1 - y0) * 0.42)))
+        od.rounded_rectangle([x0, y0, x1, y1], radius=rad, fill=(10, 14, 24, 170),
+                             outline=(255, 255, 255, 42), width=1)
+        img.alpha_composite(ov)
     if shadow:
         sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
         d = ImageDraw.Draw(sh)
@@ -147,7 +214,7 @@ def _render(img, items, color, shadow=True):
 def _draw_caps(img, live, t, fps):
     """live: [(t0, t1, text, style)] -> draws title(s) first, then subs under the last title line."""
     last_title_base = None
-    order = {"title": 0, "big": 1, "voice": 2, "scream": 2, "sub": 3}
+    order = {"title": 0, "big": 1, "voice": 2, "scream": 2, "pill": 2, "word": 2, "sub": 3}
     for t0, t1, text, style in sorted(live, key=lambda c: order.get(c[3], 9)):
         style = style if style in STYLES else "title"
         st = STYLES[style]
@@ -163,7 +230,7 @@ def _draw_caps(img, live, t, fps):
         items, lb = _layout(img, text, style, base, scale)
         if style == "title":
             last_title_base = lb
-        _render(img, items, st["color"])
+        _render(img, items, st["color"], pill=bool(st.get("pill")))
 
 
 def _flash_alpha(effects, t):

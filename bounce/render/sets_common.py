@@ -51,7 +51,7 @@ LOOKS = {
         haze=dict(color="#0f2029", start=30.0, scale=50.0, max=0.85),
         dof=((18.0, 1.5), (10.0, 6.5), (5.5, 10.0)),
         sun=dict(energy=4.5, elev=50.0, az=35.0, color="#eef0ff", angle=2.0),
-        ambient=dict(color="#565cb0", strength=0.36),
+        ambient=dict(color="#4a587e", strength=0.52),
     ),
     "interior": dict(
         exposure=0.7, sat=0.85, contrast=-0.06, lift=(0.035, 0.012, 0.02),
@@ -86,7 +86,7 @@ LOOKS["dusk"] = dict(          # sunset: orange-pink sky, low warm sun, long sha
     haze=dict(color="#f2a37a", start=50.0, scale=140.0, max=0.7),
     dof=((18.0, 0.0), (10.0, 3.0), (5.5, 6.0)),
     sun=dict(energy=3.2, elev=14.0, az=-70.0, color="#ffb070", angle=2.5),
-    ambient=dict(color="#b48ad8", strength=0.55),
+    ambient=dict(color="#8d78b0", strength=0.62),
     sky=[(0.0, "#ffcf8a"), (0.05, "#ff9a62"), (0.2, "#e2607a"), (0.55, "#6a4aa8"), (1.0, "#2d2a6e")],
     clouds=[(0.5, "#d9879a"), (0.75, "#ffd2a8")])
 LOOKS["aerial"] = dict(LOOKS["day"], haze=None,

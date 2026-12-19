@@ -35,9 +35,10 @@ def alive_layer(a, t0, t1, deg=1.6):
         e = env(t)
         if e <= 0:
             return {}
-        return {"torso.roll": deg * n(0, t) * e, "head.tilt": deg * n(1, t) * e,
+        return {"torso.roll": deg * n(0, t) * e, "head.tilt": (2.2 + deg * n(1, t)) * e,
                 "head.nod": deg * 0.8 * n(2, t) * e, "head.turn": deg * 1.4 * n(3, t) * e,
-                "larm.swing": deg * n(4, t) * e, "rarm.swing": deg * n(5, t) * e}
+                "larm.raise": 5.5 * e, "rarm.raise": 5.5 * e,
+                "larm.swing": (2.0 + deg * n(4, t)) * e, "rarm.swing": (2.0 + deg * n(5, t)) * e}
     return t1
 
 

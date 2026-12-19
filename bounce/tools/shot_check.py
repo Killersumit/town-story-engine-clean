@@ -12,8 +12,57 @@ Flags, per shot (sampled just after the cut and at its middle):
   CLIP    bodies overlap a creature, or extras overlap cast/each other (the old check skipped extras)
 """
 import math
+import os
 
 ASPECT = 9 / 16.0
+
+
+def _active_aspect(aspect=None):
+    if aspect is not None:
+        return float(aspect)
+    raw = os.environ.get("TSE_ASPECT", "").strip()
+    if raw:
+        try:
+            v = float(raw)
+            if v > 0.1:
+                return v
+        except ValueError:
+            pass
+    res = os.environ.get("TSE_RES", "").strip().lower()
+    if "x" in res:
+        try:
+            w, h = [float(x) for x in res.split("x", 1)]
+            if w > 0 and h > 0:
+                return w / h
+        except ValueError:
+            pass
+    return ASPECT
+
+
+def _thresholds(aspect):
+    """Aspect-aware EDGE / TINY safe margins (tighter headroom & prop margin in 1:1 square)."""
+    if 0.85 <= aspect <= 1.15:
+        return dict(out_x=0.45, out_y=0.45, edge_x=0.39, tiny=0.14, prop_margin=0.40)
+    if aspect > 1.15:
+        return dict(out_x=0.47, out_y=0.46, edge_x=0.41, tiny=0.15, prop_margin=0.42)
+    return dict(out_x=0.47, out_y=0.47, edge_x=0.36, tiny=0.12, prop_margin=0.38)
+
+
+def _subject_rays(b):
+    """3x3 grid across the subject's visible front silhouette (head + torso) for occlusion fraction."""
+    mn, mx, head = b["min"], b["max"], b["head"]
+    xs = [head[0] - 0.45, head[0], head[0] + 0.45]
+    zs = [mn[2] + (mx[2] - mn[2]) * f for f in (0.42, 0.68, 0.88)]
+    return [(x, head[1], z) for x in xs for z in zs]
+
+
+def _occlusion_hits(p, rays, lo, hi):
+    hits = 0
+    for q in rays:
+        u = _seg_box(p, q, lo, hi)
+        if u is not None and 0.02 < u < 0.9:
+            hits += 1
+    return hits / float(len(rays)) if rays else 0.0
 
 
 def _sub(a, b):
@@ -123,7 +172,9 @@ def _creatures(S, t):
     return out
 
 
-def _shot_problems(S, t, cam, subj, others):
+def _shot_problems(S, t, cam, subj, others, aspect=None):
+    aspect = _active_aspect(aspect)
+    thr = _thresholds(aspect)
     s = cam.sample(t)
     p, tgt, fov = list(s["pos"]), list(s["target"]), s["fov"]
     b = subj.bounds(t)
@@ -138,10 +189,10 @@ def _shot_problems(S, t, cam, subj, others):
     if depth <= 0.1:
         return ["EDGE: %s is behind the camera" % subj.name]
     yv = _dot(rel, up) / (depth * th) / 2            # -0.5..0.5 of frame height
-    xv = _dot(rel, right) / (depth * th * ASPECT) / 2
-    if abs(yv) > 0.47 or abs(xv) > 0.47:
+    xv = _dot(rel, right) / (depth * th * aspect) / 2
+    if abs(yv) > thr["out_y"] or abs(xv) > thr["out_x"]:
         out.append("EDGE: %s's head is out of frame" % subj.name)
-    elif abs(xv) > 0.36:
+    elif abs(xv) > thr["edge_x"]:
         out.append("EDGE: %s's head is at the frame edge" % subj.name)
     zlo = max(b["min"][2], 0.0)
     span = b["top"] - zlo
@@ -149,7 +200,7 @@ def _shot_problems(S, t, cam, subj, others):
     frac = span / (depth * 2 * th)
     if b["top"] < 0.3:                       # gone under the floor on purpose: nothing to judge
         return out
-    if frac < 0.12 and not lying:
+    if frac < thr["tiny"] and not lying:
         out.append("TINY: %s fills %d%% of the frame height" % (subj.name, round(frac * 100)))
     if not lying:
         yaw = subj.world(t)["yaw"]
@@ -158,6 +209,7 @@ def _shot_problems(S, t, cam, subj, others):
         ang = math.degrees(math.acos(max(-1, min(1, f[0] * v[0] + f[1] * v[1]))))
         if ang > 70:                      # 70+ deg: a profile of a Roblox head reads as the back of it
             out.append("BACK: %s faces %d deg away from the lens (side/back of the head)" % (subj.name, ang))
+    rays = _subject_rays(b)
     for o in others:
         if not o.visible_at(t):
             continue
@@ -166,22 +218,24 @@ def _shot_problems(S, t, cam, subj, others):
         if _inside(p, lo, hi):
             out.append("INSIDE: the camera is inside %s" % o.name)
             continue
-        u = _seg_box(p, head, lo, hi)
         touching = any(c0 <= t <= c1 and {o.name, subj.name} == set(pair)        # hugging / drawing on / carrying:
                        for (pair, c0, c1) in getattr(S, "contacts", []))           # an overlap is the point
-        if u is not None and 0.02 < u < 0.9 and not touching:
-            out.append("BLOCK: %s stands between the lens and %s" % (o.name, subj.name))
+        occ = 0.0 if touching else _occlusion_hits(p, rays, lo, hi)
+        if occ > 0.15:
+            out.append("BLOCK: %s blocks %d%% of %s" % (o.name, round(occ * 100), subj.name))
     for name, lo, hi in _prop_boxes(S, t):
         if _inside(p, lo, hi):
             out.append("INSIDE: the camera is inside %s" % name)
         else:
-            u = _seg_box(p, head, lo, hi)
-            if u is not None and 0.02 < u < 0.9:
-                out.append("BLOCK: %s is between the lens and %s" % (name, subj.name))
+            occ = _occlusion_hits(p, rays, lo, hi)
+            if occ > 0.15:
+                out.append("BLOCK: %s blocks %d%% of %s" % (name, round(occ * 100), subj.name))
     return out
 
 
-def check(S, fps=12):
+def check(S, fps=12, aspect=None):
+    aspect = _active_aspect(aspect)
+    thr = _thresholds(aspect)
     S.prepare()
     msgs = []
     cuts = sorted(S.cuts, key=lambda c: c[0])
@@ -193,10 +247,13 @@ def check(S, fps=12):
         if not subs:
             continue
         seen = set()
+        dur_s = max(0.05, t1 - t0)
+        ts = sorted(set(round(min(t1 - 0.02, max(t0 + 0.05, t0 + dur_s * u)), 3)
+                        for u in (0.08, 0.28, 0.5, 0.72, 0.90)))
         for subj in subs:                       # every subject of a group shot must read (face, not blocked)
             others = [a for a in cast if a is not subj]
-            for t in (min(t1 - 0.02, t0 + 0.15), (t0 + t1) / 2):
-                for m in _shot_problems(S, t, cam, subj, others):
+            for t in ts:
+                for m in _shot_problems(S, t, cam, subj, others, aspect=aspect):
                     if len(subs) > 1 and m.startswith(("TINY", "EDGE: %s's head is at" % subj.name)):
                         continue                # group shots: size/edge judged on the group, not each member
                     key = (m.split(":")[0], subj.name, m.split(" ")[1])
@@ -215,7 +272,7 @@ def check(S, fps=12):
         best = 0.0
         for k, (t0, cam) in enumerate(cuts):
             t1 = cuts[k + 1][0] if k + 1 < len(cuts) else S.duration
-            for t in (t0 + 0.1, (t0 + t1) / 2):
+            for t in (t0 + 0.1, (t0 + t1) / 2, max(t0 + 0.1, t1 - 0.15)):
                 if pr.get("path"):
                     px_, py_, pz_, _ = _prop_at(pr, t)
                     c = [px_, py_, pz_ + sz / 2]
@@ -230,8 +287,8 @@ def check(S, fps=12):
                     continue
                 th = math.tan(math.radians(fov) / 2)
                 yv = _dot(rel, up) / (d * th) / 2
-                xv = _dot(rel, right) / (d * th * ASPECT) / 2
-                if abs(yv) < 0.38 and abs(xv) < 0.38:
+                xv = _dot(rel, right) / (d * th * aspect) / 2
+                if abs(yv) < thr["prop_margin"] and abs(xv) < thr["prop_margin"]:
                     best = max(best, max(sx, sy, sz) / (d * 2 * th))
         if best >= 0.07:
             seen_ok.add(pr["name"])

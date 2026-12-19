@@ -167,7 +167,7 @@ def _hop(c, a, d, t):
 
 
 def _pose(c, a, d, t):
-    A.pose(a, t, d["pose"], face=d.get("face"))
+    A.pose(a, t, d["pose"], face=_face_name(d.get("face")))
     c.reactions.append((t, a))
 
 
@@ -192,8 +192,16 @@ def _point(c, a, d, t):
     A.point(a, t, at_xy=tuple(d.get("xy", (0.0, 8.0))), face=d.get("face"))
 
 
+FACE_ALIASES = {"nervous": "worried", "uneasy": "worried", "scared": "terror", "afraid": "terror",
+                "whisper": "talk", "whispering": "talk"}
+
+
+def _face_name(name):
+    return FACE_ALIASES.get(str(name).lower(), name) if name else name
+
+
 def _face(c, a, d, t):
-    a.face(t, d["face"])
+    a.face(t, _face_name(d["face"]))
 
 
 def _turn(c, a, d, t):

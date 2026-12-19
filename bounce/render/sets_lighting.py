@@ -76,7 +76,7 @@ def sky(scene, kind, lk):
     L(py, comb.inputs["Y"])
     dome = comb.outputs[0]
     if kind == "night":
-        col = ramp(z, [(0.0, "#0f2029"), (0.06, "#08141f"), (0.3, "#040c16"), (1.0, "#02060c")])
+        col = ramp(z, [(0.0, "#1c2d3d"), (0.06, "#142030"), (0.3, "#101622"), (1.0, "#101622")])
         # big sparse grey 4-point stars + a few small dots
         rot = nt.nodes.new("ShaderNodeVectorRotate")
         rot.rotation_type = "Z_AXIS"
@@ -142,8 +142,12 @@ def sky(scene, kind, lk):
     L(col, cam_bg.inputs["Color"])
     amb = lk["ambient"]
     light_bg = nt.nodes.new("ShaderNodeBackground")
-    light_bg.inputs["Color"].default_value = hexcol(amb["color"])
-    light_bg.inputs["Strength"].default_value = amb["strength"]
+    ac = hexcol(amb["color"])
+    if kind == "night":
+        fl = hexcol("#101622")
+        ac = (max(ac[0], fl[0]), max(ac[1], fl[1]), max(ac[2], fl[2]), ac[3])
+    light_bg.inputs["Color"].default_value = ac
+    light_bg.inputs["Strength"].default_value = max(amb["strength"], 0.52 if kind == "night" else 0.0)
     lp = nt.nodes.new("ShaderNodeLightPath")
     mix = nt.nodes.new("ShaderNodeMixShader")
     L(lp.outputs["Is Camera Ray"], mix.inputs[0])

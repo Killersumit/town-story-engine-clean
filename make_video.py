@@ -9,8 +9,9 @@
     python make_video.py check <name>                           every beat: picture matches the line, collisions
                                                                 (incl. extras/creatures), hook motion, cut rate,
                                                                 camera (back of head, blocked, tiny, edge, inside)
-    python make_video.py preview <name>                         540x960 render + contact sheets (fast)
-    python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
+    python make_video.py preview <name>                         540x540 square preview + contact sheets (override --res)
+    python make_video.py final <name>                           720x720 square final -> bounce/clips/<name>/out.mp4
+                                                                (--profile square|square-hd|portrait, --res, --samples)
     python make_video.py cast                                   list the characters you can use
     python make_video.py demo [--final]                         make the built-in test video (checks everything works)
     python make_video.py post <name>                            redo grade / captions / sound mix only
@@ -194,9 +195,32 @@ def cmd_check(a):
     print("\n%d problem(s)" % bad)
 
 
-def _render(a, extra):
+def _resolve_render(a, mode="final"):
+    """Resolve (res, samples) from CLI flags -> env (TSE_RES/TSE_SAMPLES) -> profile default."""
+    profiles = {
+        "square": ("720x720", "540x540"),
+        "square-hd": ("1080x1080", "540x540"),
+        "portrait": ("1080x1920", "540x960"),
+    }
+    prof = a.profile or os.environ.get("TSE_PROFILE") or "square"
+    p_final, p_prev = profiles.get(prof, profiles["square"])
+    if a.res:
+        res = a.res
+    elif a.profile:
+        res = p_final if mode == "final" else p_prev
+    else:
+        res = os.environ.get("TSE_RES") or (p_final if mode == "final" else p_prev)
+    default_samples = "24" if mode == "final" else "12"
+    samples = str(a.samples) if a.samples is not None else os.environ.get("TSE_SAMPLES", default_samples)
+    return res, samples
+
+
+def _render(a, extra, res=None):
     d = clip_dir(a.name)
-    subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True)
+    env = dict(os.environ)
+    if res:
+        env["TSE_RES"] = res
+    subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True, env=env)
 
 
 def cmd_demo(a):
@@ -209,15 +233,17 @@ def cmd_demo(a):
     if not os.path.exists(os.path.join(d, "story.py")):
         open(os.path.join(d, "story.py"), "w").write(STUB)
     a.name, a.target, a.redo = "demo", 15.0, False
+    res, samples = _resolve_render(a, "final" if a.final else "preview")
+    os.environ["TSE_RES"] = res
     print("1/3 making the voice...")
     cmd_voice(a)
     print("2/3 checking the staging...")
     cmd_check(a)
     print("3/3 drawing the video (about 1-5 minutes)...")
     if a.final:
-        _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        _render(a, ["--res", res, "--samples", samples, "--quality", "final", "--jobs", a.jobs], res=res)
     else:
-        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
+        _render(a, ["--res", res, "--samples", samples, "--jobs", "4"], res=res)
     print()
     print("YOUR TEST VIDEO IS READY: " + os.path.join(d, "out.mp4"))
 
@@ -246,7 +272,11 @@ def main():
     ap.add_argument("--target", type=float, default=89.0)
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
-    ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
+    ap.add_argument("--final", action="store_true", help="demo: full quality render (uses --profile/--res)")
+    ap.add_argument("--profile", choices=["square", "square-hd", "portrait"], default=None,
+                    help="resolution profile (default: square 720x720; square-hd 1080x1080; portrait 1080x1920)")
+    ap.add_argument("--res", default=None, help="explicit WxH resolution override (or TSE_RES env)")
+    ap.add_argument("--samples", type=int, default=None, help="render samples override (or TSE_SAMPLES env)")
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()
@@ -263,16 +293,21 @@ def main():
     elif a.cmd == "voice":
         cmd_voice(a)
     elif a.cmd == "check":
+        res, _ = _resolve_render(a, "final")
+        os.environ["TSE_RES"] = res
         cmd_check(a)
     elif a.cmd == "preview":
-        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
+        res, samples = _resolve_render(a, "preview")
+        _render(a, ["--res", res, "--samples", samples, "--jobs", "4"], res=res)
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
-        _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        res, samples = _resolve_render(a, "final")
+        _render(a, ["--res", res, "--samples", samples, "--quality", "final", "--jobs", a.jobs], res=res)
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":
-        _render(a, ["--only-post"])
+        res, _ = _resolve_render(a, "final")
+        _render(a, ["--only-post"], res=res)
 
 
 if __name__ == "__main__":

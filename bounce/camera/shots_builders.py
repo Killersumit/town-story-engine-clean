@@ -15,8 +15,8 @@ else:
 
 # ====================================================================================== shots
 
-def _install_move(cam, t0, move, amount, drift, roll, orbit, orbit_drift, pan, tilt, dolly, decay):
-    """Opening ease-out (velocity x decay per fr, already full speed on frame 1) then constant drift."""
+def _install_move(cam, t0, move, amount, drift, roll, orbit, orbit_drift, pan, tilt, dolly, decay, ease="exp"):
+    """Opening move ease-out (default exponential) or cubic ease-in-out, then constant drift."""
     sgn = {"push": 1, "pull": -1, "orbit": -1, "hold": 0}[move]
     amount = P["amount"][move] if amount is None else amount
     drift = P["drift"][move] if drift is None else drift
@@ -29,6 +29,7 @@ def _install_move(cam, t0, move, amount, drift, roll, orbit, orbit_drift, pan, t
     R = rig(cam)
     A = _ls(sgn * abs(amount)) if move != "orbit" else _ls(-abs(amount))
     D = _ls(sgn * abs(drift) / 100.0) if move != "hold" else _ls(drift / 100.0)
+    use_cubic = str(ease or "exp").lower() in ("cubic", "cubic_inout", "cubicinout")
     lr = -math.log(r)
     # velocity = max(ease-out velocity, drift): geometric until as slow as the drift (V2 S1: x0.875 -> 0.82 %/fr)
     if A and abs(A) * lr > abs(D) and (D == 0 or (A > 0) == (D > 0)):
@@ -36,8 +37,17 @@ def _install_move(cam, t0, move, amount, drift, roll, orbit, orbit_drift, pan, t
     else:
         n_sw = 0.0
 
+    def _cubic_io(u):
+        u = max(0.0, min(1.0, u))
+        return 4.0 * u * u * u if u < 0.5 else 1.0 - ((-2.0 * u + 2.0) ** 3) / 2.0
+
     def z(tt):
         n = max(0.0, _fr(tt, t0))
+        if use_cubic:
+            span = 22.0
+            if n <= span:
+                return -A * (1.0 - _cubic_io(n / span))
+            return D * (n - span)
         if n <= n_sw:
             return -A * r ** n
         return -A * r ** n_sw + D * (n - n_sw)
@@ -45,16 +55,30 @@ def _install_move(cam, t0, move, amount, drift, roll, orbit, orbit_drift, pan, t
     if orbit or orbit_drift or roll or pan or tilt:
         def o(tt):
             n = max(0.0, _fr(tt, t0))
-            e = r ** n
+            e = (1.0 - _cubic_io(n / 22.0)) if use_cubic else r ** n
             return dict(az=-orbit * e + orbit_drift * n, roll=roll * n, pan=-pan * e, tilt=-tilt * e)
         R.off(o)
 
 
 def _cut(S, t, v, subjects, kind, move="push", amount=None, drift=None, roll=0.0, orbit=None, orbit_drift=None,
-         pan=0.0, tilt=0.0, dolly=None, decay=None, follow=None, lead=None, start=None, fg=None):
+         pan=0.0, tilt=0.0, dolly=None, decay=None, follow=None, lead=None, start=None, fg=None,
+         ease="exp", handheld=False, impact=None):
     cam = S.cut(t, **v)
     _install_move(cam, t if start is None else start, move, amount, drift, roll, orbit, orbit_drift, pan, tilt,
-                  dolly, decay)
+                  dolly, decay, ease=ease)
+    if handheld:
+        if __package__:
+            from .shots_beats import subtle_handheld
+        else:
+            from shots_beats import subtle_handheld
+        amp = 0.004 if handheld is True else float(handheld)
+        subtle_handheld(cam, t, amp=amp, seed=int(round(t * 30)) + 11)
+    if impact is not None:
+        if __package__:
+            from .shots_beats import impact_shake
+        else:
+            from shots_beats import impact_shake
+        impact_shake(cam, float(impact))
     subs = subjects if isinstance(subjects, (list, tuple)) else [subjects]
     if follow:
         actor = next(s for s in subs if _is_actor(s))
@@ -66,7 +90,7 @@ def _cut(S, t, v, subjects, kind, move="push", amount=None, drift=None, roll=0.0
 def shot(S, t, subject, size="medium", height="chest", az=0.0, move="push", amount=None, drift=None,
          roll=0.0, fov=None, side=0.0, el=None, face_y=None, backing=False, width=None, world_az=False,
          orbit=None, orbit_drift=None, pan=0.0, tilt=0.0, dolly=None, decay=None, follow=None, lead=None,
-         start=None, fg=None, pose_t=None, top_y=None):
+         start=None, fg=None, pose_t=None, top_y=None, ease="exp", handheld=False, impact=None):
     """Hard cut at t to a camera on `subject` (actor, box prop or a list = two-shot / group) that opens at FULL
     speed and eases out exponentially (velocity x0.85/fr: 85 % of the move done by fr 12), then drifts at a
     constant rate forever. The framing given (see `frame`) is where the ease-out SETTLES.
@@ -82,7 +106,7 @@ def shot(S, t, subject, size="medium", height="chest", az=0.0, move="push", amou
     v = frame(S, subject, t if pose_t is None else pose_t, size, height, az, fov, side, el, face_y, backing,
               width, world_az, top_y)
     return _cut(S, t, v, subject, "shot", move, amount, drift, roll, orbit, orbit_drift, pan, tilt, dolly, decay,
-                follow, lead, start, fg)
+                follow, lead, start, fg, ease=ease, handheld=handheld, impact=impact)
 
 
 def ots(S, t, subject, over, side="right", size=0.30, fov=55.0, height=None, move="push", amount=None,

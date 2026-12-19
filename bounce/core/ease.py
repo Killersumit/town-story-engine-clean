@@ -168,6 +168,13 @@ def cubic_out(u):
     return 1 - (1 - u) ** 3
 
 
+def cubic_inout(u):
+    u = max(0.0, min(1.0, u))
+    if u < 0.5:
+        return 4.0 * u * u * u
+    return 1.0 - ((-2.0 * u + 2.0) ** 3) / 2.0
+
+
 def quad_in(u):
     return u * u
 
@@ -178,6 +185,7 @@ PRESETS = {
     "camfast": dict(fn="expo", k=8.0),
     "bell": dict(fn="bell"),
     "cubicout": dict(fn="cubic_out"),
+    "cubicinout": dict(fn="cubic_inout"),
     "in": dict(fn="quad_in"),
     "linear": dict(fn="linear"),
     "smooth": dict(fn="smooth"),
@@ -196,7 +204,7 @@ PRESETS = {
 
 _FN = dict(linear=linear, smooth=smooth, back_inout=back_inout, back_out=back_out, back_in=back_in,
            elastic_out=elastic_out, keyed=keyed, spring=spring, quad_out=quad_out, quad_in=quad_in, expo=expo,
-           bell=bell, cubic_out=cubic_out)
+           bell=bell, cubic_out=cubic_out, cubic_inout=cubic_inout)
 
 
 def get(spec):

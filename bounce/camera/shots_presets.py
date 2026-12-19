@@ -1,7 +1,32 @@
 """Framing, move and beat presets shared by bounce/camera/shots* modules (split from shots.py)."""
 
+import os
+
 F = 1 / 30.0
-ASPECT = 9 / 16.0           # frame width / height (portrait)
+
+
+def active_aspect(default=9 / 16.0):
+    """Frame width / height from TSE_ASPECT or TSE_RES (e.g. '720x720' -> 1.0)."""
+    raw = os.environ.get("TSE_ASPECT", "").strip()
+    if raw:
+        try:
+            v = float(raw)
+            if v > 0.1:
+                return v
+        except ValueError:
+            pass
+    res = os.environ.get("TSE_RES", "").strip().lower()
+    if "x" in res:
+        try:
+            w, h = [float(p) for p in res.split("x", 1)]
+            if w > 0 and h > 0:
+                return w / h
+        except ValueError:
+            pass
+    return default
+
+
+ASPECT = active_aspect()    # frame width / height (respects TSE_RES / TSE_ASPECT)
 
 P = dict(
     # ---- framing (camera_look.md 8; critique r1 #1/#3: ref head tops 30-41 % from the top, median 34 %)
