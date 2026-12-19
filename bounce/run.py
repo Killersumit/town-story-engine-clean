@@ -10,7 +10,6 @@ Outputs in --out (default bounce/out/<scene name>): bake.json, frames/0001.png..
 curves.png.
 """
 import argparse
-import glob
 import importlib.util
 import json
 import math
@@ -34,6 +33,7 @@ sys.path.insert(0, os.path.join(HERE, "core"))
 sys.path.insert(0, os.path.join(HERE, "moves"))
 sys.path.insert(0, os.path.join(HERE, "tools"))
 import anim  # noqa: E402
+import render_compat  # noqa: E402
 
 
 
@@ -54,7 +54,7 @@ def main():
     ap.add_argument("--fps", type=int, default=24)
     ap.add_argument("--res", default="540x960")
     ap.add_argument("--samples", type=int, default=12)
-    ap.add_argument("--blur", type=float, default=0.0)  # reference: no motion blur
+    ap.add_argument("--blur", type=float, default=0.5)  # motion blur shutter; 0 = off
     ap.add_argument("--dof", type=float, default=0)
     ap.add_argument("--out", default=None)
     ap.add_argument("--frames", default=None, help="a-b (1-based) render only these")
@@ -78,8 +78,7 @@ def main():
 
     fdir = os.path.join(out, "frames")
     if os.path.isdir(fdir) and not args.frames:
-        for f in glob.glob(os.path.join(fdir, "*.png")):
-            os.remove(f)
+        render_compat.clear_frames(fdir)
     cmd = [blender_exe(), "-b", "--python", os.path.join(HERE, "render", "blender_render.py"), "--", bake, fdir,
            "--res", args.res, "--samples", str(args.samples), "--blur", str(args.blur), "--dof", str(args.dof)]
     if args.frames:

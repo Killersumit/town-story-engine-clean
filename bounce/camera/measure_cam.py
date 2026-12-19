@@ -98,7 +98,8 @@ def main():
     segs = SEGMENTS
     if len(sys.argv) > 2:
         segs = json.load(open(sys.argv[2]))
-    files = sorted(f for f in os.listdir(os.path.join(out, "frames")) if f.endswith(".png"))
+    files = sorted(f for f in os.listdir(os.path.join(out, "frames"))
+                   if os.path.splitext(f)[1].lower() in (".png", ".jpg", ".jpeg"))
     files = [os.path.join(out, "frames", f) for f in files]
     ours = track(files)
     bake = bake_scale(os.path.join(out, "bake.json"))

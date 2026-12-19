@@ -10,12 +10,18 @@ reads instantly on a phone, never flat or washed. Order of operations, in displa
   4. warmth on everything that is not sky-blue (warm subjects against a cool sky = complementary contrast)
 """
 import argparse
-import glob
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_CORE = os.path.join(os.path.dirname(_HERE), "core")
+if _CORE not in sys.path:
+    sys.path.insert(0, _CORE)
+import render_compat  # noqa: E402
 
 PRESETS = {
     # v2 (user 2026-11-18: "slightly brighter, slightly less contrast and saturation, don't change it a lot")
@@ -63,7 +69,9 @@ def _one(job):
     src, dst, preset = job
     im = cv2.imread(src, cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 255
     out = grade(im, PRESETS[preset])
-    cv2.imwrite(dst, (out[..., ::-1] * 255 + 0.5).astype(np.uint8))
+    ext = os.path.splitext(dst)[1].lower()
+    params = [cv2.IMWRITE_JPEG_QUALITY, render_compat.jpeg_quality()] if ext in (".jpg", ".jpeg") else []
+    cv2.imwrite(dst, (out[..., ::-1] * 255 + 0.5).astype(np.uint8), params)
 
 
 def grade_files(pairs, preset="vivid", jobs=None):
@@ -80,6 +88,6 @@ if __name__ == "__main__":
     ap.add_argument("--jobs", type=int, default=None)
     a = ap.parse_args()
     os.makedirs(a.dst, exist_ok=True)
-    fs = sorted(glob.glob(os.path.join(a.src, "*.png")))
+    fs = render_compat.frame_files(a.src)
     grade_files([(f, os.path.join(a.dst, os.path.basename(f))) for f in fs], a.preset, a.jobs)
     print("graded", len(fs))

@@ -8,4 +8,4 @@
 - `creatures.py` — creature/extras models used as background life.
 - `maze_kit.py` — reusable maze pieces for maze sets.
 
-Engine note: current code sets `BLENDER_EEVEE`; target is `BLENDER_EEVEE_NEXT` (Phase 3).
+Engine: `blender_render.py` picks `BLENDER_EEVEE_NEXT` via `bounce/core/render_compat.py` (fallback `BLENDER_EEVEE` on 5.x); Cycles only with `USE_CYCLES_GPU=1` or `--cycles`. Frames are JPEG q93 by default (`TSE_FRAME_EXT=png` for PNG).

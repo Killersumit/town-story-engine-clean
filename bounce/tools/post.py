@@ -12,16 +12,20 @@ Caption look measured on the references (groceries f150, shower f60, at 540x960)
 Flash effects (S.effect(t, "flash", color="#ffffff", half=3, peak=1.0)): one full frame at t, then an exponential
 fade with a half-life of `half` 30-fps frames (slap f278: 170 -> 157 -> 147 -> 131 ...).
 """
-import glob
 import math
 import os
 import subprocess
+import sys
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_CORE = os.path.join(ROOT, "bounce", "core")
+if _CORE not in sys.path:
+    sys.path.insert(0, _CORE)
+import render_compat  # noqa: E402
 WINF = os.environ.get("WINDIR", r"C:\Windows") + r"\Fonts"
 TITLE_FONTS = [(os.path.join(WINF, "SegUIVar.ttf"), "Semibold Display"), (os.path.join(WINF, "seguisb.ttf"), None),
                (os.path.join(ROOT, "assets", "fonts", "Montserrat-800.ttf"), None)]
@@ -186,8 +190,8 @@ def captions(fdir, data):
     if not caps and not flashes:
         return
     fps = data["fps"]
-    for f in sorted(glob.glob(os.path.join(fdir, "*.png"))):
-        t = (int(os.path.basename(f)[:-4]) - 1) / fps
+    for f in render_compat.frame_files(fdir):
+        t = (int(os.path.splitext(os.path.basename(f))[0]) - 1) / fps
         live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
         fa, fcol = _flash_alpha(flashes, t)
         if not live and fa <= 0:
@@ -197,11 +201,15 @@ def captions(fdir, data):
             img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
         if live:
             _draw_caps(img, live, t, fps)
-        img.convert("RGB").save(f)
+        ext = os.path.splitext(f)[1].lower()
+        if ext in (".jpg", ".jpeg"):
+            img.convert("RGB").save(f, quality=render_compat.jpeg_quality())
+        else:
+            img.convert("RGB").save(f)
 
 
 def sheet(fdir, out, fps, per=None, cols=6, w=180):
-    files = sorted(glob.glob(os.path.join(fdir, "*.png")))
+    files = render_compat.frame_files(fdir)
     per = per or fps
     for s in range(0, len(files), per):
         chunk = files[s:s + per]
@@ -210,7 +218,7 @@ def sheet(fdir, out, fps, per=None, cols=6, w=180):
             im = cv2.imread(f)
             h = int(im.shape[0] * w / im.shape[1])
             im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
-            n = int(os.path.basename(f)[:-4])
+            n = int(os.path.splitext(os.path.basename(f))[0])
             bar = np.zeros((14, w, 3), np.uint8)
             cv2.putText(bar, "%d %.2fs" % (n, (n - 1) / fps), (2, 11), cv2.FONT_HERSHEY_PLAIN, 0.8, (80, 255, 255), 1)
             tiles.append(np.vstack([bar, im]))
@@ -221,5 +229,10 @@ def sheet(fdir, out, fps, per=None, cols=6, w=180):
 
 
 def encode(fdir, mp4, fps):
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", os.path.join(fdir, "%04d.png"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", mp4], check=True)
+    files = render_compat.frame_files(fdir)
+    pattern = render_compat.frame_pattern(fdir, files)
+    cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", pattern,
+           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", mp4]
+    if files:
+        cmd[cmd.index("-i"):cmd.index("-i")] = ["-start_number", str(int(os.path.splitext(os.path.basename(files[0]))[0]))]
+    subprocess.run(cmd, check=True)

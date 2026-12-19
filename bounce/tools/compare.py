@@ -8,11 +8,14 @@ so a move that takes 6 reference frames should take the same span below. Up to 3
 """
 import argparse
 import os
+import sys
 
 import cv2
 import numpy as np
 
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(B, "core"))
+import render_compat  # noqa: E402
 
 
 def tile(path, w, label):
@@ -39,12 +42,14 @@ def main():
     ap.add_argument("--cols", type=int, default=12)
     a = ap.parse_args()
     refd = os.path.join(B, "reference", a.ref, "f30")
+    _ours = render_compat.frame_files(a.ours)
+    ours_ext = os.path.splitext(_ours[0])[1] if _ours else "." + render_compat.frame_ext()
     pairs = []
     for i, f in enumerate(range(a.a, a.b + 1, a.step)):
         t = (f - a.a) / 30.0
         of = a.start + int(round(t * a.our_fps))
         top = tile(os.path.join(refd, "%04d.jpg" % f), a.w, "ref %d" % f)
-        bot = tile(os.path.join(a.ours, "%04d.png" % of), a.w, "ours %d" % of)
+        bot = tile(os.path.join(a.ours, "%04d%s" % (of, ours_ext)), a.w, "ours %d" % of)
         h = max(top.shape[0], bot.shape[0])
         pairs.append(np.vstack([top, np.zeros((2, a.w, 3), np.uint8), cv2.resize(bot, (a.w, top.shape[0]))]))
     rows = []

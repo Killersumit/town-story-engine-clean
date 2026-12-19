@@ -14,9 +14,10 @@ Read this file first. It only points at things; details live in `docs/` and the 
 
 ## Where to look
 - `docs/rebuild_state.md` — commit hash, phases, current phase.
+- `docs/render_eevee.md` — engine-ID helper, EEVEE Next settings, env vars, Kaggle test notes.
 - `bounce/core/index.md`, `bounce/render/index.md`, `bounce/tools/index.md`,
   `bounce/moves/index.md`, `bounce/camera/index.md`, `audio_tools/index.md`,
-  `rbx/index.md`, `rust_engine/src/index.md` — file maps.
+  `rbx/index.md` — file maps (pure-Python baseline; no Rust engine upstream).
 - `bounce/STORY_PIPELINE.md` — house staging rules (read before touching staging).
 - `CLAUDE.md` — original user-facing tone rules.
 

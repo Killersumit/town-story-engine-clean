@@ -54,11 +54,13 @@ from mathutils import Vector  # noqa: E402
 argv = sys.argv[sys.argv.index("--") + 1:]
 tmp, ids = argv[0], argv[1:]
 sys.path.insert(0, os.path.join(ROOT, "blender"))
+sys.path.insert(0, os.path.join(ROOT, "bounce", "core"))
 import props as P  # noqa: E402
+import render_compat  # noqa: E402
 
 
 sc = bpy.context.scene
-sc.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "BLENDER_EEVEE"
+sc.render.engine = render_compat.eevee_engine_id()
 sc.render.resolution_x = sc.render.resolution_y = 320
 sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
 sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.6, 0.7, 1)

@@ -1,7 +1,7 @@
 # bounce/tools — index
 
 - `plan_story.py` — `plan.json` format (docstring) → animated segments; the staging entry point.
-- `story_render.py` — render entry point used by preview/final/post.
+- `story_render.py` — render entry point used by preview/final/post; joins frames (jpg default) and encodes.
 - `picture_check.py` — enforces "the picture shows what the line says".
 - `shot_check.py` — camera, extras and creature checks.
 - `vo_prep.py` — narration prep: word timings from voice audio.

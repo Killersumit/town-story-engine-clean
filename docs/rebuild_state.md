@@ -1,28 +1,31 @@
 # Rebuild state
 
 - Repo: https://github.com/CocajolaOffical/town-story-engine
-- Commit: `709befbdfc002d8065014fffa1e86fe174f5b930` (2026-11-27, clean upstream clone)
-- Worktree: `town-story-engine-clean/` (only rules/index docs added; no code changed)
+- Upstream commit: `709befbdfc002d8065014fffa1e86fe174f5b930` (2026-11-27)
+- Worktree: `town-story-engine-clean/` (pure-Python baseline; upstream has no Rust engine)
 - Blender target: **4.5 LTS** (exact)
-- Target engine ID: **BLENDER_EEVEE_NEXT**
-- Current phase: **Phase 1 — clean bootstrap complete**
+- Target engine ID: **BLENDER_EEVEE_NEXT** (helper falls back to `BLENDER_EEVEE` on Blender 5.x)
+- Phase 1 commit: `94a9eeb` "Phase 1: clean bootstrap docs and indexes"
+- Current phase: **Phase 2 — EEVEE Next core complete**
 
 ## Planned phases
 
-1. Clean bootstrap: fresh clone, `AGENTS.md`, per-folder indexes, this state file. (done)
-2. Oversized-module split to <= 400 lines (core/anim, render/sets*, camera/shots, tools/plan_story, moves/*).
-3. Blender 4.5 LTS + `BLENDER_EEVEE_NEXT` migration (current code hardcodes `BLENDER_EEVEE` in
-   `bounce/render/blender_render.py`, `bounce/tools/thumb_blender.py`; `model_preview.py` already picks NEXT when present).
-4. Moves and camera modular rebuild against the indexes.
-5. Audio, captions, grading and post pipeline cleanup.
-6. Rust engine (`rust_engine/`, absent upstream) + Kaggle notebook.
+1. Clean bootstrap: fresh clone, `AGENTS.md`, per-folder indexes, `docs/rebuild_state.md`. (done)
+2. EEVEE Next core: engine-ID helper, premium EEVEE defaults, JPEG q93 frame default, explicit-only
+   Cycles guard, `docs/render_eevee.md`. (done)
+3. Visual quality: grading / compositor look polish, verified against references. (pending)
+4. Modularization: split modules over the 400-line cap (`core/anim`, `render/sets*`, `camera/shots`,
+   `tools/plan_story`, `moves/*`) following the folder indexes. (pending)
+5. Audio / pack: voice, mix, captions, packaging cleanup. (pending)
+6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending)
 
 ## Out of bounds
 
 Do not touch `bounce/clips/`, `dist/`, `assets/cache/` without explicit request. Renders only on request.
 
-## Known gaps at bootstrap
+## Notes
 
-- Upstream has no `rust_engine/` or `Cargo.toml`; `cargo check` not runnable.
-- Local Blender is 5.3.0, not 4.5 LTS; no 4.5 LTS install detected.
+- `rust_engine/` placeholder removed: upstream is pure Python (no `Cargo.toml`, no `.rs` files).
+- Local Blender is 5.3.0, not 4.5 LTS; no 4.5 LTS install detected locally.
 - `settings.json` not created (only `settings.example.json` is tracked).
+- Frame format defaults to JPEG q93 (`TSE_FRAME_EXT=png` restores PNG).

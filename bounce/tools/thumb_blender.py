@@ -14,7 +14,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
 ROOT = os.path.dirname(B)
 sys.path.insert(0, os.path.join(ROOT, "blender"))
+sys.path.insert(0, os.path.join(B, "core"))
 import rbx_import  # noqa: E402
+import render_compat  # noqa: E402
 
 job = json.load(open(sys.argv[sys.argv.index("--") + 1]))
 FACES = os.path.join(ROOT, "assets", "generated", "faces")
@@ -47,7 +49,7 @@ if job["engine"] == "cycles":
     except Exception as e:
         print("cpu render", e)
 else:
-    R.engine = "BLENDER_EEVEE"
+    R.engine = render_compat.eevee_engine_id()   # EEVEE Next (4.5 LTS) / EEVEE (5.x fallback)
     scene.eevee.taa_render_samples = job["samples"]
     for attr, val in (("use_raytracing", True), ("use_shadows", True), ("shadow_ray_count", 3),
                       ("shadow_step_count", 12), ("use_fast_gi", True)):

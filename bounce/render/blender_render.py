@@ -1,4 +1,6 @@
-"""Blender side of the bounce engine: renders a baked scene (JSON from core/anim.py Scene.bake) to PNG frames.
+"""Blender side of the bounce engine: renders a baked scene (JSON from core/anim.py Scene.bake) to frames
+(JPEG q93 by default, TSE_FRAME_EXT=png for PNG). Engine: EEVEE Next via core/render_compat.py; Cycles
+only with USE_CYCLES_GPU=1 or --cycles / --hero (explicit hero/still mode).
 
     blender -b --python bounce/render/blender_render.py -- <bake.json> <outdir> [--res 540x960] [--samples 16]
             [--frames a-b] [--blur 0.5] [--dof 0] [--quality auto|preview|final] [--look day|night|interior]
@@ -27,8 +29,10 @@ BOUNCE = os.path.dirname(HERE)
 ROOT = os.path.dirname(BOUNCE)
 sys.path.insert(0, os.path.join(ROOT, "blender"))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(BOUNCE, "core"))
 import rbx_import  # noqa: E402
 import sets as bsets  # noqa: E402  (bounce/render/sets.py)
+import render_compat  # noqa: E402  (bounce/core/render_compat.py)
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 bake_path, outdir = os.path.abspath(argv[0]), os.path.abspath(argv[1])
@@ -57,7 +61,11 @@ LOOK = bsets.look_for(SET_NAME, opt("--look", None) or data.get("look"))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE"
+CYCLES = render_compat.cycles_requested() or "--cycles" in argv or "--hero" in argv
+if CYCLES:                                   # explicit hero/still only, never the animation default
+    render_compat.setup_cycles(scene)
+else:
+    scene.render.engine = render_compat.eevee_engine_id()   # EEVEE Next (4.5 LTS) / EEVEE (5.x fallback)
 scene.render.resolution_x, scene.render.resolution_y = RES
 scene.render.resolution_percentage = 100
 scene.render.fps = data["fps"]
@@ -65,32 +73,17 @@ scene.frame_start, scene.frame_end = 1, len(frames)
 if FR:
     a, b = FR.split("-")
     scene.frame_start, scene.frame_end = int(a), int(b)
-ee = scene.eevee
-ee.taa_render_samples = SAMPLES
 final = QUALITY == "final"
-for attr, val in (("use_shadows", True), ("use_raytracing", final), ("shadow_ray_count", 3 if final else 1),
-                  ("shadow_step_count", 12 if final else 6), ("use_fast_gi", True),
-                  ("fast_gi_distance", 6.0), ("shadow_resolution_scale", 1.0 if final else 0.5),
-                  ("bokeh_max_size", 60.0), ("gi_diffuse_bounces", 2)):
-    try:
-        setattr(ee, attr, val)
-    except Exception:
-        pass
-try:
-    ee.ray_tracing_options.resolution_scale = "2"
-except Exception:
-    pass
+if CYCLES:
+    scene.render.use_motion_blur = BLUR > 0
+    if BLUR > 0:
+        scene.render.motion_blur_shutter = BLUR
+else:
+    render_compat.apply_eevee_premium(scene, SAMPLES, final=final, blur=BLUR)
+render_compat.apply_frame_format(scene)      # jpg q93 by default; TSE_FRAME_EXT / TSE_JPEG_QUALITY respected
 scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "None"
 scene.view_settings.exposure = 0.0
-scene.render.use_motion_blur = BLUR > 0
-if BLUR > 0:
-    scene.render.motion_blur_shutter = BLUR
-    try:
-        ee.motion_blur_steps = 2
-    except Exception:
-        pass
-scene.render.image_settings.file_format = "PNG"
 try:
     bpy.context.preferences.system.anisotropic_filter = "FILTER_16"   # keeps the stud grid crisp to the horizon
 except Exception:
@@ -638,6 +631,7 @@ for ob in list(bpy.data.objects) + [cam.data]:
 os.makedirs(outdir, exist_ok=True)
 scene.render.filepath = os.path.join(outdir, "")
 scene.render.use_file_extension = True
-print("LOOK", LOOK["name"], "quality", QUALITY, "dof", "auto" if DOF == 0 else DOF)
+print("LOOK", LOOK["name"], "quality", QUALITY, "engine", scene.render.engine,
+      "format", render_compat.frame_ext(), "dof", "auto" if DOF == 0 else DOF)
 bpy.ops.render.render(animation=True)
 print("RENDERED", scene.frame_start, scene.frame_end, "->", outdir)

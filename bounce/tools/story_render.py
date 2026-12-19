@@ -9,7 +9,6 @@ Steps: each segment -> run.py (frames in <clip>/segs/<i>/frames) -> joined into 
 -> audio mix (audio_tools/mix.py) -> <clip>/out.mp4.
 """
 import argparse
-import glob
 import importlib.util
 import json
 import os
@@ -21,6 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
 ROOT = os.path.dirname(B)
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(B, "core"))
+import render_compat  # noqa: E402
 import post  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -36,6 +37,8 @@ ap.add_argument("--grade", default="vivid", help="colour grade preset from grade
 ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
 args = ap.parse_args()
 clip = os.path.abspath(args.clip)
+os.environ.setdefault("TSE_FRAME_EXT", "jpg")        # default animation frames: JPEG q93 (TSE_FRAME_EXT=png to change)
+os.environ.setdefault("TSE_JPEG_QUALITY", "93")
 
 spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story.py"))
 story = importlib.util.module_from_spec(spec)
@@ -69,18 +72,17 @@ if not args.only_post:
 # ------------------------------------------------------------------ 2. join frames
 fdir = os.path.join(clip, "frames")
 os.makedirs(fdir, exist_ok=True)
-for f in glob.glob(os.path.join(fdir, "*.png")):
-    os.remove(f)
+render_compat.clear_frames(fdir)
 import foley  # noqa: E402
 sfx, pairs, amb = [], [], []
 prev_set = None
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     f0, f1 = story.frames_of(t0, t1)
-    src = sorted(glob.glob(os.path.join(clip, "segs", str(i), "frames", "*.png")))
+    src = render_compat.frame_files(os.path.join(clip, "segs", str(i), "frames"))
     if len(src) != f1 - f0:
         print("segment %d has %d frames, expected %d" % (i, len(src), f1 - f0))
     for k, s in enumerate(src[: f1 - f0]):
-        pairs.append((s, os.path.join(fdir, "%04d.png" % (f0 + k + 1))))
+        pairs.append((s, os.path.join(fdir, "%04d%s" % (f0 + k + 1, os.path.splitext(s)[1]))))
     bake = json.load(open(os.path.join(clip, "segs", str(i), "bake.json")))
     base = f0 / FPS
     fx, bed = foley.segment(bake, base, set_name, prev_set)
