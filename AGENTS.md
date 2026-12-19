@@ -21,5 +21,12 @@ Read this file first. It only points at things; details live in `docs/` and the 
 - `bounce/STORY_PIPELINE.md` — house staging rules (read before touching staging).
 - `CLAUDE.md` — original user-facing tone rules.
 
+## Visual Quality Rules
+- No flat single-colour default materials: use PBR (Base Color + Roughness + subtle Noise/Bump).
+- Buildings and props get a small Bevel (2 segments) for edge highlights.
+- Lighting rig per look: warm key + soft cool fill + rim/back light; fog enabled unless the look is exterior-noon.
+- Prefer curated CC0 PBR/GLB assets in `assets_ext/public` + procedural detail over downloading new low-poly packs every story.
+- Contact shadows go under static props only; dynamic actors rely on EEVEE soft shadows + AO.
+
 ## Reporting
 State what changed, which files, which commands ran, and what still fails.

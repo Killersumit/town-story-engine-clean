@@ -33,6 +33,8 @@ sys.path.insert(0, os.path.join(BOUNCE, "core"))
 import rbx_import  # noqa: E402
 import sets as bsets  # noqa: E402  (bounce/render/sets.py)
 import render_compat  # noqa: E402  (bounce/core/render_compat.py)
+import lighting  # noqa: E402  (bounce/render/lighting.py)
+import materials as visual  # noqa: E402  (bounce/render/materials.py)
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 bake_path, outdir = os.path.abspath(argv[0]), os.path.abspath(argv[1])
@@ -40,6 +42,10 @@ bake_path, outdir = os.path.abspath(argv[0]), os.path.abspath(argv[1])
 
 def opt(name, default):
     return argv[argv.index(name) + 1] if name in argv else default
+
+
+def env_on(name):
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
 
 
 RES = [int(v) for v in opt("--res", "540x960").split("x")]
@@ -102,9 +108,26 @@ cam.rotation_mode = "QUATERNION"
 
 # ------------------------------------------------------------------ set
 SET = bsets.build(SET_NAME, scene, LOOK)
+SET_OBJS = [ob for ob in scene.objects if ob.type == "MESH"]
+PROP_ROOTS = []
 for p in data.get("props", []):
-    bsets.prop(p, data["fps"])
+    PROP_ROOTS.append((p, bsets.prop(p, data["fps"])))
 bsets.finish(LOOK)
+if not env_on("TSE_NO_LIGHT_ENHANCE"):
+    lighting.enhance_look_lighting(scene, LOOK.get("name", "day"))
+    if LOOK.get("name") not in ("day", "aerial"):
+        lighting.ensure_fog(scene)
+if not env_on("TSE_PBR_OFF"):
+    visual.post_process_set_materials(SET_OBJS)
+if not env_on("TSE_BEVEL_OFF"):
+    for _p, _r in PROP_ROOTS:
+        if _r is None:
+            continue
+        if _p.get("path") or _p.get("vis") or _p.get("kind") in ("turkey", "sign"):
+            _r["dynamic"] = True
+            continue
+        visual.bevel_all_objects(_r)
+        visual.add_contact_shadow(_r, radius=None)
 
 # ------------------------------------------------------------------ actors
 rigs = {}

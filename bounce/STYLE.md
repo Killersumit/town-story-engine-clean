@@ -140,6 +140,13 @@ hard switch 0–5 fr before the camera lands on that character (15–35 fr befor
 Faces: hard 1-frame swaps, 1 fr before the body moves. Sparkles: white 4-point stars, hold 2–4 fr. Impact
 lines 2 fr. Shock flash: 1 full white frame, half-life 3 fr.
 
+## Visual Quality Rules
+- No flat single-colour default materials: use PBR (Base Color + Roughness + subtle Noise/Bump).
+- Buildings and props get a small Bevel (2 segments) for edge highlights.
+- Lighting rig per look: warm key + soft cool fill + rim/back light; fog enabled unless the look is exterior-noon.
+- Prefer curated CC0 PBR/GLB assets in `assets_ext/public` + procedural detail over downloading new low-poly packs every story.
+- Contact shadows go under static props only; dynamic actors rely on EEVEE soft shadows + AO.
+
 ## 7. The engine implementation (how to make a clip in this style)
 
 Everything above is implemented and tuned in `bounce/` (guide: `ENGINE.md`). A clip is one scene script:

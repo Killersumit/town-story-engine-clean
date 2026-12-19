@@ -6,16 +6,16 @@
 - Blender target: **4.5 LTS** (exact)
 - Target engine ID: **BLENDER_EEVEE_NEXT** (helper falls back to `BLENDER_EEVEE` on Blender 5.x)
 - Phase 1 commit: `94a9eeb` "Phase 1: clean bootstrap docs and indexes"
-- Current phase: **Phase 2 — EEVEE Next core complete**
+- Current phase: **Phase 3 — visual quality complete; Phase 4 (modularization) next**
 
 ## Planned phases
 
 1. Clean bootstrap: fresh clone, `AGENTS.md`, per-folder indexes, `docs/rebuild_state.md`. (done)
 2. EEVEE Next core: engine-ID helper, premium EEVEE defaults, JPEG q93 frame default, explicit-only
    Cycles guard, `docs/render_eevee.md`. (done)
-3. Visual quality: grading / compositor look polish, verified against references. (pending)
+3. Visual quality: PBR materials, bevels, contact shadows, lighting rig/fog, env flags, style/docs. (done)
 4. Modularization: split modules over the 400-line cap (`core/anim`, `render/sets*`, `camera/shots`,
-   `tools/plan_story`, `moves/*`) following the folder indexes. (pending)
+   `tools/plan_story`, `moves/*`) following the folder indexes. (next)
 5. Audio / pack: voice, mix, captions, packaging cleanup. (pending)
 6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending)
 
