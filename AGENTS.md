@@ -11,6 +11,7 @@ Read this file first. It only points at things; details live in `docs/` and the 
 2. Never read or write `bounce/clips/`, `dist/`, or `assets/cache/` unless the user explicitly asks.
 3. One task = one focused change. Do not refactor sideways.
 4. Every reply ends with: changed file paths + commands run.
+5. Set/prop metadata lives in `bounce/core/sets.json` and `props.json`; do not add new Python metadata tables.
 
 ## Where to look
 - `docs/rebuild_state.md` — commit hash, phases, current phase.
