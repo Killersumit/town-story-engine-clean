@@ -6,7 +6,7 @@
 - Blender target: **4.5 LTS** (exact)
 - Target engine ID: **BLENDER_EEVEE_NEXT** (helper falls back to `BLENDER_EEVEE` on Blender 5.x)
 - Phase 1 commit: `94a9eeb` "Phase 1: clean bootstrap docs and indexes"
-- Current phase: **Phase 5 bug-fix pass done (7 targeted audit fixes, no refactors); next: lean story pack + Kaggle notebook**
+- Current phase: **Phase 6a done (lean story pack + base asset dataset builder); next: Phase 6b (Kaggle notebook rewrite)**
 
 ## Planned phases
 
@@ -29,8 +29,8 @@
      shots_checks/shots_builders/shots_beats/shots_transitions.py`, all <=400; API snapshot equal,
      37 behavior probes identical, call sites unchanged);
      next: bug-fix pass, then Kaggle. (done)
-5. Audio / pack: voice, mix, captions, packaging cleanup. (bug-fix pass done; lean story pack pending)
-6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending)
+5. Audio / pack: voice, mix, captions, packaging cleanup. (bug-fix pass done; lean story pack done in 6a)
+6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending: Phase 6b)
 
 ## Out of bounds
 
@@ -65,6 +65,11 @@ Do not touch `bounce/clips/`, `dist/`, `assets/cache/` without explicit request.
   plan_shots/plan_story sizes/heights/moves, follow/backing/ots/whip/fly, punch/shout/kick/slap/jolt/counter/
   crash/dutch/jerk/shake/handheld, on and check). `bounce/camera/` has no file over 400 lines. Dependency order
   is acyclic: presets -> math -> frame -> checks -> builders -> beats/transitions -> facade; call sites unchanged.
+- Phase 6a lean story pack: `tools/pack_base.py` builds the single shared base dataset (`dist/tse-base/`
+  with manifest.json, idempotent size+sha256 skip, optional missing dirs reported, `--dry-run`), and
+  `tools/pack_story.py` packs only one clip folder into a small zip with base avatar verification
+  (default warn+continue, `--strict` exit 2, `--verify-only` report only) and a story_manifest.json.
+  Sees `docs/kaggle_workflow.md`. Next: Phase 6b Kaggle notebook rewrite.
 - Phase 5 bug-fix pass: `vo_prep.py` single alignment + single raw decode; `MUSIC_DB` default 21 in `mix.py` and
   `story_render.py`; 16 `json.load/dump(open(...))` patterns converted to `with open` in 5 files (`make_video.py`,
   `build_avatar.py`, `new_character.py`, `bounce/tools/vo_prep.py`, `bounce/tools/dub.py`); `shot_check.py` BACK
