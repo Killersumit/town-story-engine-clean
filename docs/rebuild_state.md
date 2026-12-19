@@ -20,7 +20,9 @@
    - 4b Split modules over the 400-line cap (`core/anim`, `render/sets*`, `camera/shots`,
      `tools/plan_story`, `moves/*`) following the folder indexes.
      `render/sets.py` split done (thin facade + `sets_common/materials/lighting/builtin/visibility/load/effects.py`,
-     API snapshot equal); next: `tools/plan_story.py` and `camera/shots.py`. (in progress)
+     API snapshot equal); EEVEE defaults tuned (TAA 24 final / 16 preview, volumetric 32 / 24,
+     trace quality 0.35 / 0.2);
+     next: `tools/plan_story.py` and `camera/shots.py`. (in progress)
 5. Audio / pack: voice, mix, captions, packaging cleanup. (pending)
 6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending)
 

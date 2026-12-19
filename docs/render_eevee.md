@@ -11,15 +11,16 @@ Target: **Blender 4.5 LTS**, engine ID **BLENDER_EEVEE_NEXT**. A local dev box m
   (explicit single-frame / hero mode only).
 
 ## EEVEE settings (`apply_eevee_premium`, all defensive `hasattr`/`getattr`)
-- `taa_render_samples`: max of CLI samples and 32 final / 24 preview.
+- `taa_render_samples`: max of CLI samples and 24 final / 16 preview.
 - Soft shadows: `use_shadows`, `shadow_ray_count` 4 final / 2 preview, `shadow_step_count` 16 / 8,
   shadow jitter flags, `shadow_resolution_scale` 1.0 / 0.5.
 - Raytracing: `use_raytracing=True`; `ray_tracing_options.resolution_scale` "1" / "2", denoise flags on,
-  `screen_trace_quality` 0.5 / 0.25, thickness 0.2, max roughness 0.5.
+  `screen_trace_quality` 0.35 / 0.2, thickness 0.2, max roughness 0.5.
 - Screen-space GI: `use_fast_gi=True`, `fast_gi_distance=6.0`, `fast_gi_resolution`, `fast_gi_ray_count`,
   `gi_diffuse_bounces=2`, `bokeh_max_size=60`.
-- Volumetric haze/fog: `use_volumetric_shadows=True`, `volumetric_samples` 96 / 48,
+- Volumetric haze/fog: `use_volumetric_shadows=True`, `volumetric_samples` 32 / 24,
   `volumetric_shadow_samples` 32 / 16, `volumetric_tile_size` "4" / "8".
+- Tuned after measured Cycles data (mountain_trail 7.68 s/frame); volumetric 96->32 and TAA 32->24 target ~25-35% render speedup without visible quality loss on stylized R6 scenes.
 - Motion blur: `scene.render.use_motion_blur=True`, `motion_blur_shutter=0.5` (`--blur`, `run.py` default 0.5),
   `motion_blur_position="CENTER"`, `eevee.motion_blur_steps` 3 final / 2 preview.
 - Compositor (unchanged and still applied): exposure -> glare bloom ("Bloom") -> sRGB convert ->

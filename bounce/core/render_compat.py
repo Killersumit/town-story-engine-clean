@@ -53,11 +53,11 @@ def _setattr(obj, attr, value):
         return False
 
 
-def apply_eevee_premium(scene, samples=24, final=False, blur=0.5):
+def apply_eevee_premium(scene, samples=16, final=False, blur=0.5):
     """Premium EEVEE Next: soft shadows, screen-space raytracing/GI, volumetrics, motion blur."""
     ee = scene.eevee
     r = scene.render
-    n = max(int(samples or 0), 32 if final else 24)
+    n = max(int(samples or 0), 24 if final else 16)
     _setattr(ee, "taa_render_samples", n)
     # soft shadows
     _setattr(ee, "use_shadows", True)
@@ -74,7 +74,7 @@ def apply_eevee_premium(scene, samples=24, final=False, blur=0.5):
     _setattr(rto, "denoise_spatial", True)
     _setattr(rto, "denoise_temporal", True)
     _setattr(rto, "denoise_bilateral", True)
-    _setattr(rto, "screen_trace_quality", 0.5 if final else 0.25)
+    _setattr(rto, "screen_trace_quality", 0.35 if final else 0.2)
     _setattr(rto, "screen_trace_thickness", 0.2)
     _setattr(rto, "trace_max_roughness", 0.5)
     _setattr(ee, "use_fast_gi", True)
@@ -85,7 +85,7 @@ def apply_eevee_premium(scene, samples=24, final=False, blur=0.5):
     _setattr(ee, "bokeh_max_size", 60.0)
     # volumetric haze / fog shadows
     _setattr(ee, "use_volumetric_shadows", True)
-    _setattr(ee, "volumetric_samples", 96 if final else 48)
+    _setattr(ee, "volumetric_samples", 32 if final else 24)
     _setattr(ee, "volumetric_shadow_samples", 32 if final else 16)
     _setattr(ee, "volumetric_tile_size", "4" if final else "8")
     # motion blur (renderer side)
