@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path: sys.path.insert(0, ROOT)
 import make_video  # noqa: E402
 from scripts._progress import ProgressBar, read_gpu_stats, read_ram_gb  # noqa: E402
-REPO_URL = "https://github.com/CocajolaOffical/town-story-engine"
+REPO_URL = "https://github.com/Killersumit/town-story-engine-clean"
 BLENDER_URL = os.environ.get(
     "TSE_BLENDER_URL", "https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz")
 
