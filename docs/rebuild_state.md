@@ -6,7 +6,7 @@
 - Blender target: **4.5 LTS** (exact)
 - Target engine ID: **BLENDER_EEVEE_NEXT** (helper falls back to `BLENDER_EEVEE` on Blender 5.x)
 - Phase 1 commit: `94a9eeb` "Phase 1: clean bootstrap docs and indexes"
-- Current phase: **Phase 6a done (lean story pack + base asset dataset builder); next: Phase 6b (Kaggle notebook rewrite)**
+- Current phase: **Phase 6b done — project rebuild complete**
 
 ## Planned phases
 
@@ -30,7 +30,9 @@
      37 behavior probes identical, call sites unchanged);
      next: bug-fix pass, then Kaggle. (done)
 5. Audio / pack: voice, mix, captions, packaging cleanup. (bug-fix pass done; lean story pack done in 6a)
-6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending: Phase 6b)
+6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (done: Phase 6b —
+   `kaggle_render.ipynb` 3 cells, `scripts/kaggle_render.py` orchestrator, `scripts/_progress.py` text
+   progress bar with GPU/RAM/disk stats, dir-level base symlinks, dual-T4 jobs, rewritten `kaggle_workflow.md`)
 
 ## Out of bounds
 
@@ -70,6 +72,17 @@ Do not touch `bounce/clips/`, `dist/`, `assets/cache/` without explicit request.
   `tools/pack_story.py` packs only one clip folder into a small zip with base avatar verification
   (default warn+continue, `--strict` exit 2, `--verify-only` report only) and a story_manifest.json.
   Sees `docs/kaggle_workflow.md`. Next: Phase 6b Kaggle notebook rewrite.
+- Phase 6b Kaggle notebook + orchestrator: `scripts/kaggle_render.py` (validate, clone/pull repo, pip install,
+  base asset dir-level symlinks for assets/assets_ext and per-file symlinks/copies for bounce/render/setlib and
+  bounce/core, story zip extract, Blender 4.5 LTS detect/install, `make_video.py check` parsed for 0 problems,
+  final render with live 2s poll of seg frames/bake.json against globbed frame counts, GPU/RAM/disk stats,
+  copy out.mp4 to /kaggle/working); `scripts/_progress.py` has 3-arg `--test` self-test; `kaggle_render.ipynb`
+  uses subprocess.call for live streaming and displays `/kaggle/working/out_<name>.mp4`. Old `kaggle_render.ipynb`
+  was not present in repo/history, so Blender 4.5 install uses the official `download.blender.org` 4.5 LTS tarball
+  (env `TSE_BLENDER_URL` overrides) and fails loudly unless version starts 4.5. Local tests pass: py_compile,
+  progress `--test`, orchestrator `--self-test`, `--help`, dry-run with fake base/zip fixtures. First real Kaggle
+  render will confirm actual seconds/frame; expect 25-40min for 115s. Blender install/render, nvidia-smi, and
+  /kaggle mounts cannot be tested locally.
 - Phase 5 bug-fix pass: `vo_prep.py` single alignment + single raw decode; `MUSIC_DB` default 21 in `mix.py` and
   `story_render.py`; 16 `json.load/dump(open(...))` patterns converted to `with open` in 5 files (`make_video.py`,
   `build_avatar.py`, `new_character.py`, `bounce/tools/vo_prep.py`, `bounce/tools/dub.py`); `shot_check.py` BACK

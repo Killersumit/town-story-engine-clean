@@ -23,6 +23,8 @@ Read this file first. It only points at things; details live in `docs/` and the 
 - `CLAUDE.md` — original user-facing tone rules.
 - tools/ — `tools/pack_base.py` / `tools/pack_story.py` build the Kaggle base dataset and small
   per-story patch zips (see `docs/kaggle_workflow.md`).
+- scripts/ — `scripts/kaggle_render.py` (Kaggle orchestrator) + `scripts/_progress.py` (text progress bar);
+  run from `kaggle_render.ipynb` (see `docs/kaggle_workflow.md`).
 
 ## Visual Quality Rules
 - No flat single-colour default materials: use PBR (Base Color + Roughness + subtle Noise/Bump).
