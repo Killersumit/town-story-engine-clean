@@ -3,6 +3,15 @@
 Target: Blender 4.5 LTS (`BLENDER_EEVEE_NEXT`) and 5.x fallback. bpy attribute/socket access uses
 `hasattr`/`getattr`/`try-except` guards so both run the same code.
 
+Verified on Blender 5.3.0 (local `--background` smoke test, no render): `pbr_material`, `apply_pbr`
+(including idempotency), `add_bevel`, `add_contact_shadow`, `enhance_look_lighting`, and `ensure_fog`
+(non-day look) all execute and produce expected nodes/modifiers/lights. No socket/attribute guard fixes
+were needed. Notes: 5.3 Noise output is `Factor` while 4.5 LTS uses `Fac` (the module's
+`("Fac", "Factor")` guard covers both); `Material.shadow_method` is absent in 5.3 (guarded via `_attr`);
+`Material.use_nodes` still exists but emits a deprecation warning (removal slated for 6.0).
+Env flags `TSE_NO_LIGHT_ENHANCE`, `TSE_BEVEL_OFF`, `TSE_PBR_OFF` are checked at the call site in
+`bounce/render/blender_render.py`, not inside `materials.py`/`lighting.py`.
+
 ## Modules
 
 - `bounce/render/materials.py`
