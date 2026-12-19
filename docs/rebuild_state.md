@@ -6,7 +6,7 @@
 - Blender target: **4.5 LTS** (exact)
 - Target engine ID: **BLENDER_EEVEE_NEXT** (helper falls back to `BLENDER_EEVEE` on Blender 5.x)
 - Phase 1 commit: `94a9eeb` "Phase 1: clean bootstrap docs and indexes"
-- Current phase: **Phase 4b in progress — `render/sets.py` split done (thin facade + modules, API unchanged); next: split `tools/plan_story.py` and `camera/shots.py`**
+- Current phase: **Phase 4c done — `tools/plan_story.py` split (thin facade + `plan_cues/verbs/interact/extras/shots/beat`, API and bake unchanged); next: split `camera/shots.py`, then bug fixes, then Kaggle**
 
 ## Planned phases
 
@@ -22,7 +22,10 @@
      `render/sets.py` split done (thin facade + `sets_common/materials/lighting/builtin/visibility/load/effects.py`,
      API snapshot equal); EEVEE defaults tuned (TAA 24 final / 16 preview, volumetric 32 / 24,
      trace quality 0.35 / 0.2);
-     next: `tools/plan_story.py` and `camera/shots.py`. (in progress)
+     4c `tools/plan_story.py` split done (thin facade 86 lines + `plan_cues/plan_verbs/plan_interact/
+     plan_extras/plan_shots/plan_beat.py`, all <=400; API snapshot equal, demo SEGMENTS + baked beats
+     identical, every verb probed before/after; call sites unchanged);
+     next: `camera/shots.py` split, then bug fixes, then Kaggle. (in progress)
 5. Audio / pack: voice, mix, captions, packaging cleanup. (pending)
 6. Kaggle notebook: two-process EEVEE Next on 4.5 LTS (see `docs/render_eevee.md`). (pending)
 
@@ -45,3 +48,12 @@ Do not touch `bounce/clips/`, `dist/`, `assets/cache/` without explicit request.
 - Phase 4b `render/sets.py` split: facade re-exports identical public API (before/after snapshot diff empty);
   remaining `bounce/render/` files over 400 lines: `sets_school.py` (757), `blender_render.py` (660),
   `proplib.py` (622).
+- Phase 4c `tools/plan_story.py` split: `/tmp/plan_api_before.json` vs `/tmp/plan_api_after.json` equal except
+  the `__module__` of re-exported functions/classes (now their `plan_*` home); 42 public / 52 total module
+  names, signatures, docstrings, constants, demo `load()` SEGMENTS and all 5 demo beat `bake(24)` digests
+  identical. 14 synthetic clips covering every verb/option produce identical bakes (or identical errors)
+  before/after. No call sites changed (`make_video.py` generated story.py and `bounce/scenes/bugtest.py`
+  `P.bug_to`/`P.fly_to` still work through the facade). `BELLY` (mutable module global toggled by
+  `plan.json` "belly") now lives in `plan_extras`; nothing outside reads `plan_story.BELLY`.
+  Submodules use dual `if __package__:` sibling imports (same pattern as `render/sets*.py`); no circular imports.
+  `bounce/tools/` now has no file over 400 lines.
