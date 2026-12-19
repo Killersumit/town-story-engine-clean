@@ -1,7 +1,14 @@
 # bounce/render — index
 
 - `blender_render.py` — drives Blender: builds the scene from segments, renders frames, encodes video.
-- `sets.py` — built-in set geometry (1460 lines; split in Phase 2).
+- `sets.py` — thin facade re-exporting the built-in set API (looks, materials, builders, props, effects).
+- `sets_common.py` — shared `LOOKS`/`SET_LOOK`/`look_for` + mesh/material basics (`mat`, `box`, `Batch`).
+- `sets_materials.py` — baseplate texture and procedural ground materials (`grass_mat`, `concrete_mat`, ...).
+- `sets_lighting.py` — sky world, sun/point lights and distance haze.
+- `sets_builtin.py` — dressing helpers + built-in baseplate/driveway set builders.
+- `sets_visibility.py` — cutaway groups, occluders, movers and per-shot hiding.
+- `sets_load.py` — set dispatch/setlib autoloader + `build`/`finish`/`prop` entrypoints.
+- `sets_effects.py` — keyed frame effects (dust, sparkle, impact).
 - `sets_school.py` — school-specific set geometry (757 lines).
 - `setlib/` — saved sets as `name.py` + `name.json` pairs (rooms, mazes, playground, north pole).
 - `proplib.py` — prop meshes and materials.
